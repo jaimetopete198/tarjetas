@@ -62,9 +62,9 @@ a{color:inherit;text-decoration:none}
 /* ---------- botones ---------- */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:1px solid var(--line2);background:rgba(255,255,255,.85);border-radius:999px;padding:13px 24px;font-weight:500;letter-spacing:-.01em;transition:transform .3s var(--ease),border-color .25s,background .25s,box-shadow .3s;white-space:nowrap}
 .btn:hover{border-color:var(--text);transform:translateY(-1px)}
-/* botón principal: degradado negro a dorado con un brillo suave arriba */
-.btn.main{background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,0) 55%),linear-gradient(112deg,#0b0b0d 0%,#1b1916 38%,#453823 64%,#8d7038 85%,#c6a566 100%) border-box;border-color:transparent;color:#fff;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.35)}
-.btn.main:hover{border-color:transparent;filter:brightness(1.1);box-shadow:0 16px 34px -16px rgba(110,84,34,.65)}
+/* botón principal: casi todo negro, con el dorado solo en la orilla derecha (dorado cálido, no amarillo) */
+.btn.main{background:linear-gradient(180deg,rgba(255,255,255,.11),rgba(255,255,255,0) 52%),linear-gradient(108deg,#08080a 0%,#0c0b0b 62%,#1e1a13 76%,#574628 89%,#a88d58 97%,#d6bd8c 100%) border-box;border-color:transparent;color:#fff;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.btn.main:hover{border-color:transparent;filter:brightness(1.1);box-shadow:0 16px 34px -16px rgba(96,66,38,.6)}
 .btn.sm{padding:9px 18px;font-size:13.5px}
 .btn:disabled{opacity:.3;pointer-events:none}
 .btn .i{font-size:17px}
@@ -535,7 +535,7 @@ a.crow:hover,button.crow:hover{background:rgba(255,255,255,.85);transform:transl
 .acts .btn.main{margin-right:14px}
 .acts .ico{width:46px;height:46px;border:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;font-size:24px;color:var(--text)}
 .acts .ico .i{stroke-width:1.5}
-.acts .ico:hover{background:none;color:#8d7038;border-color:transparent;transform:translateY(-2px)}
+.acts .ico:hover{background:none;color:#9a7048;border-color:transparent;transform:translateY(-2px)}
 @media (max-width:960px){
   .acts{justify-content:space-around;gap:4px}
   .acts .btn.main{margin-right:0;margin-bottom:6px}
