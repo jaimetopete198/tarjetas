@@ -101,9 +101,11 @@
     if (nw) items.push([0, "Primera visita mañana", nw.name + " · preparar su historial", "Abrir"]);
     var gap = appts(tomorrow).filter(function (a) { return a.free; })[0];
     if (gap) items.push([0, "Hueco libre mañana a las " + hh(gap.h), "Se llena solo con la siguiente solicitud", "Bloquear"]);
-    $("#todo").innerHTML = !items.length ? "" : '<div class="todo"><span class="k">Por resolver</span>' + items.map(function (t) {
+    $("#sheet").hidden = !items.length;
+    $("#count").textContent = items.length;
+    $("#todo").innerHTML = items.map(function (t) {
       return '<button type="button" class="' + (t[0] ? "p1" : "") + '" data-demo="' + t[3] + '"><i></i><span><b>' + t[1] + "</b><small>" + t[2] + "</small></span><em>" + t[3] + "</em></button>";
-    }).join("") + "</div>";
+    }).join("");
   }
 
   function dayHTML(d) {
@@ -154,6 +156,25 @@
     else if (t.dataset.id) { if (!t.classList.contains("free")) { open = open === t.dataset.id ? null : t.dataset.id; draw(); } }
     else toast(t.dataset.demo + ": vista de muestra, aún sin conectar");
   });
+
+  /* la pestaña de abajo: se abre al tocarla y se cierra al tocar fuera, deslizar hacia abajo o con Esc */
+  function sheet(on) {
+    $("#sheet").classList.toggle("on", on);
+    $("#shade").classList.toggle("on", on);
+    $("#sheetBtn").setAttribute("aria-expanded", on);
+    $("#todo").inert = !on;
+  }
+  function isOpen() { return $("#sheet").classList.contains("on"); }
+  var y0 = null, swiped = false;
+  $("#sheetBtn").addEventListener("click", function () { if (!swiped) sheet(!isOpen()); swiped = false; });
+  $("#shade").addEventListener("click", function () { sheet(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") sheet(false); });
+  $("#sheet").addEventListener("touchstart", function (e) { y0 = e.touches[0].clientY; swiped = false; }, { passive: true });
+  $("#sheet").addEventListener("touchend", function (e) {
+    if (y0 === null) return;
+    var dy = e.changedTouches[0].clientY - y0; y0 = null;
+    if (Math.abs(dy) > 45 && (dy < 0 ? !isOpen() : isOpen() && $("#todo").scrollTop <= 0)) { swiped = true; sheet(dy < 0); }
+  }, { passive: true });
 
   head();
   draw();

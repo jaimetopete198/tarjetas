@@ -26,7 +26,6 @@
     <h1 id="hello"></h1>
     <p class="sum" id="sum"></p>
     <div id="next"></div>
-    <div id="todo"></div>
   </section>
 
   <section class="right">
@@ -40,6 +39,12 @@
 </main>
 
 <p class="demo">Vista de muestra con pacientes de ejemplo. Todavía no está conectada a la agenda.</p>
+<!-- «Por resolver»: asoma abajo y sube al tocarla -->
+<div class="shade" id="shade"></div>
+<aside class="sheet" id="sheet" hidden>
+  <button type="button" class="sheet-h" id="sheetBtn" aria-expanded="false" aria-controls="todo"><i class="grab"></i><span>Por resolver</span><b id="count"></b></button>
+  <div class="todo" id="todo" inert></div>
+</aside>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="js/agenda.js"></script>
