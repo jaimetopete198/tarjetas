@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Mi agenda · Dr. Martin Alexei</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="css/agenda.css">
+</head>
+<body>
+
+<header class="top">
+  <span class="auto"><i></i>Asignación automática</span>
+  <img class="logo" src="assets/logo.svg" alt="MARTINALEXEI">
+  <img class="me" src="assets/doctor.jpg" alt="Dr. Martin Alexei">
+</header>
+
+<main class="ag">
+  <section class="left">
+    <p class="date" id="date"></p>
+    <h1 id="hello"></h1>
+    <p class="sum" id="sum"></p>
+    <div id="next"></div>
+    <div id="todo"></div>
+  </section>
+
+  <section class="right">
+    <div class="tabs" id="tabs" role="tablist" aria-label="Periodo">
+      <button type="button" role="tab" data-v="hoy">Hoy</button>
+      <button type="button" role="tab" data-v="manana">Mañana</button>
+      <button type="button" role="tab" data-v="semana">Semana</button>
+    </div>
+    <div id="view" aria-live="polite"></div>
+  </section>
+</main>
+
+<p class="demo">Vista de muestra con pacientes de ejemplo. Todavía no está conectada a la agenda.</p>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/agenda.js"></script>
+</body>
+</html>
