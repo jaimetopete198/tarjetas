@@ -36,7 +36,7 @@ Abre http://localhost:8771. Esta página es del **Dr. Martin Alexei** (`only: "m
 2. Su tarjeta queda en `…/#/<slug>`; su cita directa en `…/#/<slug>/cita`.
 3. Abre `tarjeta.html#/<slug>` para imprimir su tarjeta física.
 4. Campos vacíos (por ejemplo `whatsapp`) se ocultan solos.
-5. Al entregar, escribe la dirección pública final en `baseUrl` **antes de imprimir** (el QR queda fijo). Si el sitio es de una sola persona, pon su clave en `only`.
+5. Dirección actual: `https://martinalexei.pages.dev/` (Cloudflare Pages, se publica sola con cada `git push` a `main`). Si cambia a un dominio propio, escribe la nueva en `baseUrl` **antes de imprimir** (el QR queda fijo). Si el sitio es de una sola persona, pon su clave en `only`.
 
 ## Qué hace cada parte
 - **Encabezado** bajito (67 px en laptop, 56 en teléfono): el logo de MARTINALEXEI **centrado** y chico y, a la derecha, el ícono de usuario (Mi usuario). Al bajar no lleva línea: solo una sombra apenas visible que da un poco de profundidad.

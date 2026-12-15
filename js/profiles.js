@@ -14,13 +14,13 @@ window.PROFILES = {
     company: "MARTINALEXEI", city: "Guadalajara, Jal.",
     tagline: "Detrás de cada sonrisa hay una historia. Cuidarla es mi especialidad.",
     phone: "+52 33 0000 0000", whatsapp: "", email: "contacto@martinalexei.mx",
-    web: "https://jaimetopete198.github.io/martinalexei/",
+    web: "https://martinalexei.pages.dev/",
     address: "Av. Ejemplo 123, Col. Centro, Guadalajara, Jal.", mapQuery: "Guadalajara, Jalisco",
     hours: "Lun–Vie 9:00–14:00 y 16:00–18:00 · Sáb 9:00–14:00",
     social: [
       { k: "instagram", label: "Instagram", handle: "@martinalexei", url: "https://www.instagram.com/martinalexei" },
       { k: "linkedin", label: "LinkedIn", handle: "Martin Alexei", url: "https://www.linkedin.com/" },
-      { k: "globe", label: "Sitio web", handle: "martinalexei", url: "https://jaimetopete198.github.io/martinalexei/" }
+      { k: "globe", label: "Sitio web", handle: "martinalexei", url: "https://martinalexei.pages.dev/" }
     ],
     business: [["Empresa", "MARTINALEXEI Odontología"], ["Giro", "Salud dental estética"], ["Cédula", "0000000"], ["Dirección", "Av. Ejemplo 123, Guadalajara"], ["Horario", "Lun–Vie 9–14 h y 16–18 h · Sáb 9–14 h"]],
     stats: [["7+", "años"], ["1000+", "tratamientos"], ["4.9", "en Google"]],
@@ -173,4 +173,4 @@ window.PROFILES = {
    avisoVersion: versión del aviso de privacidad (privacidad.html). Cámbiala
             cada vez que cambies ese texto: la base guarda cuál aceptó cada cliente.
    ============================================================ */
-window.TARJETAS = { baseUrl: "", demo: false, default: "martinalexei", only: "martinalexei", cloud: { url: "https://otsigsryldidziqhrwwu.supabase.co", key: "sb_publishable_v4HLDScJ8T5fkrky8er7sw_ETOUYqpn" }, avisos: [], avisoVersion: "2026-12-15" };
+window.TARJETAS = { baseUrl: "https://martinalexei.pages.dev/", demo: false, default: "martinalexei", only: "martinalexei", cloud: { url: "https://otsigsryldidziqhrwwu.supabase.co", key: "sb_publishable_v4HLDScJ8T5fkrky8er7sw_ETOUYqpn" }, avisos: [], avisoVersion: "2026-12-15" };
