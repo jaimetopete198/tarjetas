@@ -235,6 +235,35 @@ a.crow:hover,button.crow:hover{background:rgba(255,255,255,.85);transform:transl
 #stBody{min-height:clamp(200px,45vh,352px)}
 .save-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:clamp(18px,3.4vh,32px)}
 
+/* ============ AGENDA COMPARTIDA ============ */
+.loading{padding:22px 0}
+.pst{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
+.pst::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--dim2)}
+.pst.st-confirmada,.mono.st-confirmada{color:var(--up)} .pst.st-confirmada::before{background:var(--up)}
+.pst.st-cancelada,.mono.st-cancelada{color:var(--dn)} .pst.st-cancelada::before{background:var(--dn)}
+.ok.x{background:rgba(208,52,44,.08)} .ok.x svg{stroke:var(--dn)}
+.pn{width:100%}
+.pn-h{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:clamp(16px,3.4vh,34px)}
+.pn .h2{font-size:clamp(40px,min(6vw,11vh),96px)}
+.pn-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pn-b{padding:clamp(22px,3vw,44px);min-height:clamp(300px,48vh,460px)}
+#plogin{max-width:460px}
+.pn-empty{padding:26px 0}
+.pn-sum{margin-bottom:6px;font-size:14px} .pn-sum b{color:var(--text);font-weight:600}
+.pd{margin:22px 0 2px} .pd:first-child{margin-top:0}
+.pc{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:18px;padding:16px 0;border-top:1px solid rgba(17,17,20,.05);align-items:start}
+.pd+.pc{border-top:0}
+.pc-t b{display:block;font-size:26px;letter-spacing:-.05em;line-height:1.1;font-weight:700}
+.pc-m b{display:block;font-weight:600;letter-spacing:-.025em;font-size:16.5px}
+.pc-m span,.pc-m a,.pc-m em{display:block;color:var(--dim);font-size:13.5px;font-style:normal;overflow-wrap:anywhere}
+.pc-m a:hover{color:var(--text)}
+.pc-a{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.pc-b{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.pc-b .btn.sm{padding:8px 16px}
+.pblock{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px;align-items:end;margin-bottom:6px}
+.pblock .wide{grid-column:1/-1}
+.pblock .btn{grid-column:1/-1;justify-self:start;margin-top:4px}
+
 /* ---------- aviso ---------- */
 .toast{position:fixed;left:50%;bottom:32px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:80;background:var(--text);color:#fff;padding:12px 22px;border-radius:999px;font-size:14px;font-weight:500;transition:opacity .3s,transform .4s var(--ease);box-shadow:0 20px 40px -20px rgba(0,0,0,.5)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
@@ -288,6 +317,10 @@ a.crow:hover,button.crow:hover{background:rgba(255,255,255,.85);transform:transl
   .two{grid-template-columns:1fr}
   .times{max-height:none;grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
   .sum dt{width:76px}
+  .pc{grid-template-columns:64px minmax(0,1fr);gap:12px}
+  .pc-a{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between}
+  .pblock{grid-template-columns:1fr 1fr}
+  .pblock .fld:first-child{grid-column:1/-1}
 
   .ctc{grid-template-columns:minmax(0,1fr);gap:22px}
   .cardwrap{width:min(100%,460px)}

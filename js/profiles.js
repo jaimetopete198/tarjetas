@@ -42,7 +42,7 @@ window.PROFILES = {
       { id: "blq", name: "Blanqueamiento", duration: 60, price: "Desde $3,500", icon: "sparkle" },
       { id: "urg", name: "Urgencia dental", duration: 30, price: "Valoración $500", icon: "alert" }
     ],
-    schedule: { 1: [9, 19], 2: [9, 19], 3: [9, 19], 4: [9, 19], 5: [9, 19], 6: [9, 14] }, slot: 30, lead: 2
+    schedule: { 1: [9, 19], 2: [9, 19], 3: [9, 19], 4: [9, 19], 5: [9, 19], 6: [9, 14] }, slot: 30, lead: 2, tz: "America/Mexico_City"
   },
 
   abogada: {
@@ -78,7 +78,7 @@ window.PROFILES = {
       { id: "cont", name: "Revisión de contrato", duration: 60, price: "Desde $2,500", icon: "file" },
       { id: "emp", name: "Constituir mi empresa", duration: 60, price: "Cotización", icon: "building" }
     ],
-    schedule: { 1: [10, 18], 2: [10, 18], 3: [10, 18], 4: [10, 18], 5: [10, 18] }, slot: 30, lead: 4
+    schedule: { 1: [10, 18], 2: [10, 18], 3: [10, 18], 4: [10, 18], 5: [10, 18] }, slot: 30, lead: 4, tz: "America/Mexico_City"
   },
 
   disenador: {
@@ -114,7 +114,7 @@ window.PROFILES = {
       { id: "marca", name: "Identidad de marca", duration: 60, price: "Desde $18,000", icon: "sparkle" },
       { id: "web", name: "Sitio web", duration: 60, price: "Desde $25,000", icon: "globe" }
     ],
-    schedule: { 1: [9, 17], 2: [9, 17], 3: [9, 17], 4: [9, 17], 5: [9, 17] }, slot: 30, lead: 4
+    schedule: { 1: [9, 17], 2: [9, 17], 3: [9, 17], 4: [9, 17], 5: [9, 17] }, slot: 30, lead: 4, tz: "America/Mexico_City"
   }
 };
 
@@ -125,5 +125,8 @@ window.PROFILES = {
    demo:    muestra los perfiles de ejemplo al pie de la presentación.
             Ponlo en false cuando entregues la tarjeta a un cliente.
    default: perfil que abre si la dirección no trae ninguno.
+   cloud:   agenda compartida (Supabase). Llena url y key (la llave PÚBLICA,
+            "anon" o "publishable"; nunca la "service_role"). Vacío = la
+            cita se guarda solo en el teléfono de quien la pide.
    ============================================================ */
-window.TARJETAS = { baseUrl: "", demo: true, default: "martinalexei" };
+window.TARJETAS = { baseUrl: "", demo: true, default: "martinalexei", cloud: { url: "", key: "" } };

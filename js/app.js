@@ -1,21 +1,22 @@
 /* ============================================================
    TARJETA DIGITAL · lógica
    Ruta:  #/<perfil>  ·  #/<perfil>/cv  ·  #/<perfil>/cita  ·  #/<perfil>/contacto
-   Sin servidor: la cita se guarda en el teléfono de quien la pide y se
-   envía por WhatsApp o correo (ver README para conectar una agenda real).
+          #/<perfil>/panel  (agenda del consultorio, con su cuenta)
+   Agenda: con window.TARJETAS.cloud la agenda es compartida (Supabase).
+   Sin eso, o si no hay conexión, la cita se guarda en el teléfono de quien
+   la pide y se envía por WhatsApp o correo.
    ============================================================ */
 (function () {
   "use strict";
-  var P = window.PROFILES || {}, CFG = window.TARJETAS || {};
+  var P = window.PROFILES || {}, CFG = window.TARJETAS || {}, T = window.Tiempo, N = window.Nube, CLOUD = !!(N && N.enabled());
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var ic = function (n, c) { return '<svg class="i ' + (c || "") + '" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; };
-  var pad = function (n) { return String(n).padStart(2, "0"); };
 
   var TABS = [["inicio", "Presentación", "user"], ["cv", "Currículum", "briefcase"], ["cita", "Cita", "calendar"], ["contacto", "Tarjeta", "id"]];
   var p = null, tab = "inicio", cvSel = "hago", stSel = "contacto";
-  var B = {}; /* estado de la cita */
+  var B = {}; /* estado de la cita en curso */
 
   /* ---------- utilidades ---------- */
   function store(k, v) { try { if (v === undefined) { var r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
@@ -25,11 +26,12 @@
   function baseUrl() { var b = CFG.baseUrl || (location.origin && location.origin !== "null" ? location.origin + location.pathname : location.href.split("#")[0]); return b.replace(/#.*$/, ""); }
   function cardUrl() { return baseUrl() + "#/" + p.slug; }
   function splitName(n) { var t = String(n).trim().split(/\s+/); if (t.length < 2) return [n, ""]; var last = t.pop(); return [t.join(" "), last]; }
+  function firstName() { return splitName(p.name)[0].split(" ").pop(); }
   function inits(prof) { if (prof.initials) return prof.initials; var t = prof.name.replace(/^(dr\.?|dra\.?|lic\.?|ing\.?|arq\.?|mtro\.?|mtra\.?)\s+/i, "").split(/\s+/); return ((t[0] || "")[0] || "") + ((t[t.length - 1] || "")[0] || ""); }
-  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  var cap = T.cap;
   function download(name, text, type) { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 600); }
   var tt;
-  function toast(msg) { var t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove("on"); }, 2300); }
+  function toast(msg) { var t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove("on"); }, 2600); }
   function copy(text, msg) {
     function fb() { var t = document.createElement("textarea"); t.value = text; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); } catch (e) { } t.remove(); toast(msg || "Copiado"); }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast(msg || "Copiado"); }, fb); else fb();
@@ -72,7 +74,7 @@
     var nm = splitName(p.name), st = p.stats || [];
     var acts = '<button class="btn main" type="button" data-go="cita">Agendar cita ' + ic("arrow") + "</button>" +
       (p.phone ? '<a class="ico" href="' + telHref(p.phone) + '" aria-label="Llamar" title="Llamar">' + ic("phone") + "</a>" : "") +
-      (waLink() ? '<a class="ico" href="' + waLink("Hola " + nm[0].split(" ").pop() + ", vi tu tarjeta.") + '" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp">' + ic("whatsapp") + "</a>" : "") +
+      (waLink() ? '<a class="ico" href="' + waLink("Hola " + firstName() + ", vi tu tarjeta.") + '" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp">' + ic("whatsapp") + "</a>" : "") +
       (p.email ? '<a class="ico" href="mailto:' + esc(p.email) + '" aria-label="Correo" title="Correo">' + ic("mail") + "</a>" : "") +
       '<button class="ico" type="button" data-act="save" aria-label="Guardar contacto" title="Guardar contacto">' + ic("userplus") + "</button>" +
       '<button class="ico" type="button" data-act="share" aria-label="Compartir" title="Compartir">' + ic("share") + "</button>";
@@ -103,46 +105,70 @@
 
   /* ---------- 3 · cita en 4 pasos ---------- */
   var STEPS = ["Servicio", "Día y hora", "Tus datos", "Confirmar"];
+  var ESTADO = { pendiente: "Por confirmar", confirmada: "Confirmada", cancelada: "Cancelada" };
+  function tz() { return p.tz || "America/Mexico_City"; }
   function svc() { return (p.services || []).filter(function (s) { return s.id === B.svc; })[0]; }
   function mine() { return store("tarjetas:cita:" + p.slug); }
+  function saveMine(b) { store("tarjetas:cita:" + p.slug, b); }
   function me() { return store("tarjetas:yo") || {}; }
-  function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
-  function hhmm(d) { return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
-  function longDay(d) { return cap(new Intl.DateTimeFormat("es-MX", { weekday: "long", day: "numeric", month: "long" }).format(d)); }
-  function slotsFor(date, dur) {
-    var r = (p.schedule || {})[date.getDay()]; if (!r) return [];
-    var step = p.slot || 30, min = Date.now() + (p.lead || 2) * 3600e3, out = [], taken = {}, m = mine();
-    if (m && !B.editing) taken[m.start] = 1;
-    for (var t = r[0] * 60; t + dur <= r[1] * 60; t += step) { var d = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, t, 0, 0); if (d.getTime() >= min && !taken[d.getTime()]) out.push(d); }
+  function rand(n) { var a = new Uint8Array(n); (window.crypto || window.msCrypto).getRandomValues(a); return a; }
+  function newToken() { return Array.prototype.map.call(rand(16), function (x) { return x.toString(16).padStart(2, "0"); }).join(""); }
+  function newCode() { var A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = rand(4), c = ""; for (var i = 0; i < 4; i++) c += A[r[i] % A.length]; return inits(p).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 2).padEnd(2, "X") + "-" + c; }
+  function city() { return String(p.city || "").split(",")[0]; }
+
+  /* días y horarios, todo en la zona del consultorio */
+  function dayObj(i) { var t = T.parts(Date.now(), tz()), a = T.addDays(t.y, t.m, t.d, i); return { y: a.y, m: a.m, d: a.d, wd: a.wd, k: T.key(a.y, a.m, a.d) }; }
+  function slotsFor(day, dur) {
+    var r = (p.schedule || {})[day.wd]; if (!r) return [];
+    var step = p.slot || 30, min = Date.now() + (p.lead || 2) * 3600e3, out = [], m = mine(), own = (B.editing && m) ? m.code : null, busy = B.busy || [];
+    for (var t = r[0] * 60; t + dur <= r[1] * 60; t += step) {
+      var s = T.zoned(day.y, day.m, day.d, Math.floor(t / 60), t % 60, tz()), e = s + dur * 60000;
+      if (s < min) continue;
+      if (busy.some(function (b) { return b.s < e && b.e > s && (!own || b.code !== own); })) continue;
+      out.push(s);
+    }
     return out;
   }
-  function availDays(dur) {
-    var out = [], now = new Date();
-    for (var i = 0; i < (p.ahead || 28) && out.length < 14; i++) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i); if (slotsFor(d, dur).length) out.push(d); }
-    return out;
+  function availDays(dur) { var out = []; for (var i = 0; i < (p.ahead || 28) && out.length < 14; i++) { var d = dayObj(i); if (slotsFor(d, dur).length) out.push(d); } return out; }
+  /* horas ocupadas (agenda compartida); devuelve false mientras carga */
+  function ensureBusy() {
+    if (!CLOUD || B.offline) return true;
+    if (B.busyAt && Date.now() - B.busyAt < 30000) return true;
+    if (B.busyLoading) return false;
+    var b = B, from = Date.now(), to = from + Math.min(p.ahead || 28, 90) * 864e5 + 864e5;
+    b.busyLoading = true;
+    N.rpc("agenda_ocupadas", { p_perfil: p.slug, p_desde: new Date(from).toISOString(), p_hasta: new Date(to).toISOString() }).then(function (rows) {
+      b.busy = (rows || []).map(function (r) { return { code: r.codigo, s: Date.parse(r.inicio), e: Date.parse(r.fin) }; });
+    }, function () { b.busy = []; b.offline = true; }).then(function () {
+      b.busyLoading = false; b.busyAt = Date.now();
+      if (B === b && tab === "cita" && b.step === 2) renderBook();
+    });
+    return false;
   }
   function stepSummary(i) {
     if (i === 1 && B.svc) return esc(svc().name);
-    if (i === 2 && B.when) return esc(cap(new Intl.DateTimeFormat("es-MX", { weekday: "short", day: "numeric", month: "short" }).format(B.when)).replace(".", "")) + " · " + hhmm(B.when);
+    if (i === 2 && B.when) return esc(cap(T.text(B.when, tz(), { weekday: "short", day: "numeric", month: "short" }).replace(".", ""))) + " · " + T.hhmm(B.when, tz());
     if (i === 3 && B.form && B.form.name && B.step > 3) return esc(B.form.name);
     return "";
   }
   function renderBook() {
     var m = mine(), view = (m && !B.editing) ? "mine" : "flow", left, body;
     if (view === "mine") {
-      left = '<div class="rv" style="--d:0"><div class="eyebrow mono">Cita · ' + esc(p.company || p.name) + '</div><h2 class="h2">Tu<br><em>cita.</em></h2><p class="note">Código <b>' + esc(m.code) + "</b>. La puedes mover o cancelar cuando quieras.</p></div>";
+      var dead = m.estado === "cancelada";
+      left = '<div class="rv" style="--d:0"><div class="eyebrow mono">Cita · ' + esc(p.company || p.name) + '</div><h2 class="h2">' + (dead ? "Cita<br><em>cancelada.</em>" : "Tu<br><em>cita.</em>") + '</h2>' + (dead ? "" : '<p class="note">Código <b>' + esc(m.code) + "</b>. La puedes mover o cancelar cuando quieras.</p>") + "</div>";
       body = mineHTML(m);
     } else {
       var st = STEPS.map(function (s, i) {
         var n = i + 1, cls = B.step === n ? "on" : (n < B.step ? "done" : ""), can = n < B.step;
         return '<li class="' + cls + '"><button type="button" data-act="step" data-v="' + n + '"' + (can ? "" : " disabled") + '><span class="n">' + (n < B.step ? ic("check") : n) + '</span><span class="lbl">' + s + "<small>" + stepSummary(n) + "</small></span></button></li>";
       }).join("");
-      left = '<div class="rv" style="--d:0"><div class="eyebrow mono">Cita · 4 pasos</div><h2 class="h2">Agenda<br><em>tu cita.</em></h2><ol class="stepper">' + st + '</ol></div>';
+      left = '<div class="rv" style="--d:0"><div class="eyebrow mono">Cita · 4 pasos</div><h2 class="h2">Agenda<br><em>tu cita.</em></h2><ol class="stepper">' + st + "</ol></div>";
       body = stepHTML();
     }
     $("#p-cita").innerHTML = '<div class="book">' + left + '<div class="book-r glass rv" style="--d:2" id="bookBody">' + body + "</div></div>";
   }
   function head(n, t) { return '<div class="bh"><span class="mono">Paso ' + n + " de 4</span><h3>" + t + "</h3></div>"; }
+  function back() { return '<button class="btn" type="button" data-act="back">' + ic("back") + " Atrás</button>"; }
   function stepHTML() {
     var s = B.step, html = "";
     if (s === 1) {
@@ -150,15 +176,17 @@
         return '<button type="button" class="opt" data-act="svc" data-v="' + esc(x.id) + '" aria-pressed="' + (B.svc === x.id) + '"><span class="oi">' + ic(x.icon || "check") + "</span><span><b>" + esc(x.name) + "</b><small>" + x.duration + ' min</small></span><span class="pr">' + esc(x.price || "") + "</span></button>";
       }).join("");
     } else if (s === 2) {
+      if (!ensureBusy()) return head(2, "¿Cuándo te viene bien?") + '<p class="dim loading">Buscando horarios…</p><div class="bf">' + back() + "</div>";
       var dur = svc().duration, days = availDays(dur);
-      if (!days.length) html = head(2, "¿Cuándo te viene bien?") + '<p class="dim">Por ahora no hay horarios abiertos. Escríbeme y lo resolvemos.</p>' + '<div class="bf"><button class="btn" type="button" data-act="back">' + ic("back") + " Atrás</button></div>";
+      if (!days.length) html = head(2, "¿Cuándo te viene bien?") + '<p class="dim">Por ahora no hay horarios abiertos. Escríbeme y lo resolvemos.</p><div class="bf">' + back() + "</div>";
       else {
-        if (!B.dayKey || !days.some(function (d) { return ymd(d) === B.dayKey; })) B.dayKey = ymd(days[0]);
-        var day = days.filter(function (d) { return ymd(d) === B.dayKey; })[0], sl = slotsFor(day, dur);
-        html = head(2, "¿Cuándo te viene bien?") + '<span class="month">' + cap(new Intl.DateTimeFormat("es-MX", { month: "long", year: "numeric" }).format(day)) + "</span>" +
-          '<div class="days">' + days.map(function (d) { var k = ymd(d); return '<button type="button" class="day" data-act="day" data-v="' + k + '" aria-pressed="' + (k === B.dayKey) + '"><small>' + new Intl.DateTimeFormat("es-MX", { weekday: "short" }).format(d).replace(".", "") + "</small><b>" + d.getDate() + "</b></button>"; }).join("") + "</div>" +
-          '<div class="times">' + sl.map(function (d) { var on = B.when && B.when.getTime() === d.getTime(); return '<button type="button" class="time" data-act="time" data-v="' + d.getTime() + '" aria-pressed="' + !!on + '">' + hhmm(d) + "</button>"; }).join("") + "</div>" +
-          '<div class="bf"><button class="btn" type="button" data-act="back">' + ic("back") + ' Atrás</button><button class="btn main" type="button" data-act="next"' + (B.when ? "" : " disabled") + ">Continuar " + ic("arrow") + "</button></div>";
+        if (!B.dayKey || !days.some(function (d) { return d.k === B.dayKey; })) B.dayKey = days[0].k;
+        var day = days.filter(function (d) { return d.k === B.dayKey; })[0], sl = slotsFor(day, dur);
+        html = head(2, "¿Cuándo te viene bien?") + '<span class="month">' + cap(T.dayText(day.y, day.m, day.d, { month: "long", year: "numeric" })) + (city() ? " · hora de " + esc(city()) : "") + "</span>" +
+          '<div class="days">' + days.map(function (d) { return '<button type="button" class="day" data-act="day" data-v="' + d.k + '" aria-pressed="' + (d.k === B.dayKey) + '"><small>' + T.dayText(d.y, d.m, d.d, { weekday: "short" }).replace(".", "") + "</small><b>" + d.d + "</b></button>"; }).join("") + "</div>" +
+          '<div class="times">' + sl.map(function (ms) { return '<button type="button" class="time" data-act="time" data-v="' + ms + '" aria-pressed="' + (B.when === ms) + '">' + T.hhmm(ms, tz()) + "</button>"; }).join("") + "</div>" +
+          (B.offline ? '<p class="dim" style="font-size:13px;margin-top:12px">Sin conexión con la agenda: tu solicitud se enviará por mensaje.</p>' : "") +
+          '<div class="bf">' + back() + '<button class="btn main" type="button" data-act="next"' + (B.when ? "" : " disabled") + ">Continuar " + ic("arrow") + "</button></div>";
       }
     } else if (s === 3) {
       var f = B.form || {};
@@ -167,44 +195,57 @@
         '<div class="two"><label class="fld"><span class="mono">WhatsApp o teléfono</span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" value="' + esc(f.phone || "") + '" placeholder="33 0000 0000"></label>' +
         '<label class="fld"><span class="mono">Correo (opcional)</span><input name="email" type="email" autocomplete="email" value="' + esc(f.email || "") + '" placeholder="tu@correo.com"></label></div>' +
         '<label class="fld"><span class="mono">Algo que deba saber (opcional)</span><textarea name="note" rows="2" placeholder="Motivo, dudas, preferencias…">' + esc(f.note || "") + "</textarea></label>" +
-        '<div class="err" id="err" role="alert"></div><div class="bf"><button class="btn" type="button" data-act="back">' + ic("back") + ' Atrás</button><button class="btn main" type="submit">Continuar ' + ic("arrow") + "</button></div></form>";
+        '<div class="err" id="err" role="alert"></div><div class="bf">' + back() + '<button class="btn main" type="submit">Continuar ' + ic("arrow") + "</button></div></form>";
     } else {
-      var v = svc(), f2 = B.form;
+      var v = svc(), f2 = B.form, old = mine(), lock = B.editing && old && old.cloud; /* al mover una cita de la nube solo cambia la hora */
       html = head(4, "Revisa y confirma") + '<dl class="sum">' +
-        '<div><dt class="mono">Servicio</dt><dd>' + esc(v.name) + ' <span class="dim">· ' + v.duration + ' min · ' + esc(v.price || "") + '</span></dd><button class="ch link" type="button" data-act="step" data-v="1">Cambiar</button></div>' +
-        '<div><dt class="mono">Cuándo</dt><dd>' + longDay(B.when) + " · " + hhmm(B.when) + '</dd><button class="ch link" type="button" data-act="step" data-v="2">Cambiar</button></div>' +
-        '<div><dt class="mono">Nombre</dt><dd>' + esc(f2.name) + '</dd><button class="ch link" type="button" data-act="step" data-v="3">Cambiar</button></div>' +
+        '<div><dt class="mono">Servicio</dt><dd>' + esc(v.name) + ' <span class="dim">· ' + v.duration + " min · " + esc(v.price || "") + "</span></dd>" + (lock ? "" : '<button class="ch link" type="button" data-act="step" data-v="1">Cambiar</button>') + "</div>" +
+        '<div><dt class="mono">Cuándo</dt><dd>' + T.longDay(B.when, tz()) + " · " + T.hhmm(B.when, tz()) + '</dd><button class="ch link" type="button" data-act="step" data-v="2">Cambiar</button></div>' +
+        '<div><dt class="mono">Nombre</dt><dd>' + esc(f2.name) + "</dd>" + (lock ? "" : '<button class="ch link" type="button" data-act="step" data-v="3">Cambiar</button>') + "</div>" +
         '<div><dt class="mono">Contacto</dt><dd>' + esc(f2.phone) + (f2.email ? "<br>" + esc(f2.email) : "") + "</dd></div>" +
         (f2.note ? '<div><dt class="mono">Nota</dt><dd>' + esc(f2.note) + "</dd></div>" : "") + "</dl>" +
-        '<div class="bf"><button class="btn" type="button" data-act="back">' + ic("back") + ' Atrás</button><button class="btn main" type="button" data-act="confirm">' + ic("check") + " Solicitar cita</button></div>";
+        '<div class="err" id="err" role="alert">' + esc(B.err || "") + '</div><div class="bf">' + back() + '<button class="btn main" type="button" data-act="confirm">' + ic("check") + (B.editing ? " Guardar cambio" : " Solicitar cita") + "</button></div>";
     }
     return html;
   }
   function msgText(b) {
-    var first = splitName(p.name)[0].split(" ").pop();
-    return "Hola " + first + ", soy " + b.name + ". Quiero confirmar mi cita (" + b.code + "):\n• " + b.service + "\n• " + longDay(new Date(b.start)) + ", " + hhmm(new Date(b.start)) + "\n• Tel: " + b.phone + (b.note ? "\n• " + b.note : "") + "\nGracias.";
+    return "Hola " + firstName() + ", soy " + b.name + ". " + (b.cloud ? "Acabo de agendar" : "Quiero confirmar") + " mi cita (" + b.code + "):\n• " + b.service + "\n• " + T.longDay(b.start, tz()) + ", " + T.hhmm(b.start, tz()) + "\n• Tel: " + b.phone + (b.note ? "\n• " + b.note : "") + "\nGracias.";
   }
-  function calFmt(d) { return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "T" + pad(d.getHours()) + pad(d.getMinutes()) + "00"; }
-  function gcal(b) { var s = new Date(b.start), e = new Date(b.start + b.duration * 60000); return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(b.service + " · " + (p.company || p.name)) + "&dates=" + calFmt(s) + "/" + calFmt(e) + "&details=" + encodeURIComponent("Código " + b.code + ". " + (p.phone || "")) + "&location=" + encodeURIComponent(p.address || ""); }
+  function gcal(b) { var e = b.start + b.duration * 60000; return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(b.service + " · " + (p.company || p.name)) + "&dates=" + T.stamp(b.start) + "/" + T.stamp(e) + "&details=" + encodeURIComponent("Código " + b.code + ". " + (p.phone || "")) + "&location=" + encodeURIComponent(p.address || ""); }
   function ics(b) {
-    var s = new Date(b.start), e = new Date(b.start + b.duration * 60000), z = function (t) { return String(t).replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n"); };
-    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Tarjeta digital//ES", "BEGIN:VEVENT", "UID:" + b.code + "@" + p.slug, "DTSTAMP:" + calFmt(new Date()), "DTSTART:" + calFmt(s), "DTEND:" + calFmt(e), "SUMMARY:" + z(b.service + " · " + (p.company || p.name)), "LOCATION:" + z(p.address || ""), "DESCRIPTION:" + z("Código " + b.code), "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    var e = b.start + b.duration * 60000, z = function (t) { return String(t).replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n"); };
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Tarjeta digital//ES", "BEGIN:VEVENT", "UID:" + b.code + "@" + p.slug, "DTSTAMP:" + T.stamp(Date.now()), "DTSTART:" + T.stamp(b.start), "DTEND:" + T.stamp(e), "SUMMARY:" + z(b.service + " · " + (p.company || p.name)), "LOCATION:" + z(p.address || ""), "DESCRIPTION:" + z("Código " + b.code), "END:VEVENT", "END:VCALENDAR"].join("\r\n");
   }
   function mineHTML(m) {
-    var d = new Date(m.start), past = d.getTime() < Date.now();
-    if (B.cancelled) return '<div class="ok"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></div><div class="bh"><h3>Cita cancelada</h3></div><p class="dim">Si ya la habías enviado, avisa para liberar el horario.</p><div class="send"><button class="btn main" type="button" data-act="new">Nueva cita</button>' + (p.email ? '<a class="btn" href="mailto:' + esc(p.email) + "?subject=" + encodeURIComponent("Cancelación " + B.cancelled.code) + "&body=" + encodeURIComponent("Hola, cancelo mi cita " + B.cancelled.code + ". Gracias.") + '">' + ic("mail") + " Avisar por correo</a>" : "") + "</div>";
-    var wa = waLink(msgText(m));
-    var send = (wa ? '<a class="btn main" href="' + wa + '" target="_blank" rel="noopener">' + ic("whatsapp") + " Enviar por WhatsApp</a>" : "") +
-      (p.email ? '<a class="btn' + (wa ? "" : " main") + '" href="mailto:' + esc(p.email) + "?subject=" + encodeURIComponent("Solicitud de cita " + m.code) + "&body=" + encodeURIComponent(msgText(m)) + '">' + ic("mail") + " Enviar por correo</a>" : "") +
-      (!wa && p.phone ? '<a class="btn" href="' + telHref(p.phone) + '">' + ic("phone") + " Llamar</a>" : "");
+    var past = m.start < Date.now(), dead = m.estado === "cancelada";
+    if (B.cancelled || dead) {
+      var o = B.cancelled || m;
+      return '<div class="ok x"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></div><div class="bh"><h3>' + (dead && !B.cancelled ? "El consultorio canceló esta cita" : "Cita cancelada") + '</h3></div><p class="dim">' + (dead && !B.cancelled ? "Puedes pedir otro horario cuando quieras." : (m.cloud || (B.cancelled && B.cancelled.cloud) ? "El horario ya quedó libre." : "Si ya la habías enviado, avisa para liberar el horario.")) + '</p><div class="send"><button class="btn main" type="button" data-act="new">Nueva cita</button>' +
+        (!o.cloud && p.email ? '<a class="btn" href="mailto:' + esc(p.email) + "?subject=" + encodeURIComponent("Cancelación " + o.code) + "&body=" + encodeURIComponent("Hola, cancelo mi cita " + o.code + ". Gracias.") + '">' + ic("mail") + " Avisar por correo</a>" : "") + "</div>";
+    }
+    var wa = waLink(msgText(m)), verb = m.cloud ? "Avisar" : "Enviar";
+    var send = (wa ? '<a class="btn' + (m.cloud ? "" : " main") + '" href="' + wa + '" target="_blank" rel="noopener">' + ic("whatsapp") + " " + verb + " por WhatsApp</a>" : "") +
+      (p.email ? '<a class="btn' + (wa || m.cloud ? "" : " main") + '" href="mailto:' + esc(p.email) + "?subject=" + encodeURIComponent((m.cloud ? "Cita " : "Solicitud de cita ") + m.code) + "&body=" + encodeURIComponent(msgText(m)) + '">' + ic("mail") + " " + verb + " por correo</a>" : "") +
+      (!wa && p.phone && !m.cloud ? '<a class="btn" href="' + telHref(p.phone) + '">' + ic("phone") + " Llamar</a>" : "");
     var ask = B.confirmCancel ? '<div class="mini"><span>¿Cancelar tu cita?</span><button class="link danger" type="button" data-act="cancel-yes">Sí, cancelar</button><button class="link" type="button" data-act="cancel-no">Mantenerla</button></div>' : '<div class="mini"><button class="link" type="button" data-act="resched">Reprogramar</button><button class="link danger" type="button" data-act="cancel">Cancelar cita</button></div>';
+    var lab = past ? "Cita pasada" : (m.cloud ? (m.estado === "confirmada" ? "Confirmada" : (B.just ? "Cita registrada · por confirmar" : "Por confirmar")) : (B.just ? "Solicitud lista" : "Cita guardada"));
+    var info = B.just ? (m.cloud ? "Ya quedó en la agenda de " + esc(p.company || p.name) + ". Te confirmarán por WhatsApp o correo; si quieres, avísale tú también." : "Envíala para que quede confirmada. Se guarda también en este dispositivo.") : (m.cloud && m.estado !== "confirmada" && !past ? "Está en la agenda. Falta que el consultorio la confirme." : "");
     return '<div class="ok"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>' +
-      '<div class="bh"><span class="mono">' + (B.just ? "Solicitud lista" : (past ? "Cita pasada" : "Cita agendada")) + '</span><h3>' + longDay(d) + " · " + hhmm(d) + '</h3></div><div class="code">' + esc(m.code) + "</div>" +
+      '<div class="bh"><span class="mono st-' + (m.cloud ? m.estado : "local") + '">' + lab + "</span><h3>" + T.longDay(m.start, tz()) + " · " + T.hhmm(m.start, tz()) + '</h3></div><div class="code">' + esc(m.code) + "</div>" +
       '<dl class="sum"><div><dt class="mono">Servicio</dt><dd>' + esc(m.service) + ' <span class="dim">· ' + m.duration + ' min</span></dd></div><div><dt class="mono">A nombre de</dt><dd>' + esc(m.name) + "</dd></div></dl>" +
-      (B.just ? '<p class="dim" style="margin-top:16px;font-size:14px">Envíala para que quede confirmada. Se guarda también en este dispositivo.</p>' : "") +
+      (info ? '<p class="dim" style="margin-top:16px;font-size:14px">' + info + "</p>" : "") +
       '<div class="send">' + send + '</div><div class="send"><a class="btn sm" href="' + gcal(m) + '" target="_blank" rel="noopener">' + ic("calendar") + ' Google Calendar</a><button class="btn sm" type="button" data-act="ics">' + ic("download") + " Apple / Outlook (.ics)</button></div>" + ask;
   }
   function bookSwap() { var b = $("#p-cita"); renderBook(); $$(".rv", b).forEach(function (e) { e.style.animation = "none"; }); var bb = $("#bookBody"); if (bb) bb.classList.add("swap"); }
+  /* la cita del visitante puede haber cambiado en el consultorio (confirmada, movida, cancelada) */
+  function syncMine() {
+    var m = mine(); if (!CLOUD || !m || !m.cloud || !m.token) return;
+    N.rpc("agenda_mia", { p_codigo: m.code, p_token: m.token }).then(function (r) {
+      if (!r || !r.ok) return;
+      var s = Date.parse(r.inicio); if (r.estado === m.estado && s === m.start) return;
+      m.estado = r.estado; m.start = s; saveMine(m); if (tab === "cita" && !B.editing && !B.cancelled) renderBook();
+    }, function () { });
+  }
   function onForm(e) {
     e.preventDefault();
     var f = e.target, v = { name: f.name.value.trim(), phone: f.phone.value.trim(), email: f.email.value.trim(), note: f.note.value.trim() }, err = "";
@@ -212,26 +253,48 @@
     B.form = v;
     if (err) { $("#err").textContent = err; return; }
     store("tarjetas:yo", { name: v.name, phone: v.phone, email: v.email });
-    B.step = 4; bookSwap();
+    B.err = ""; B.step = 4; bookSwap();
+  }
+  function finish(b) { saveMine(b); B.editing = false; B.just = true; B.cancelled = null; B.err = ""; B.busyAt = null; bookSwap(); window.scrollTo(0, 0); }
+  function doConfirm(retry) {
+    var f = B.form, s = svc(), old = mine(), editing = B.editing && old, btn = $("[data-act=confirm]");
+    if (btn) { btn.disabled = true; btn.lastChild.textContent = " Enviando…"; }
+    var b = { code: (editing && !retry) ? old.code : newCode(), token: (editing && old.cloud) ? old.token : newToken(), svcId: s.id, service: s.name, duration: s.duration, start: B.when, name: f.name, phone: f.phone, email: f.email, note: f.note, cloud: false, estado: "pendiente" };
+    if (!CLOUD || B.offline) return finish(b);
+    var moving = editing && old.cloud, iso = new Date(B.when).toISOString();
+    var call = moving ? N.rpc("agenda_mover", { p_codigo: old.code, p_token: old.token, p_inicio: iso })
+      : N.rpc("agenda_reservar", { p_perfil: p.slug, p_codigo: b.code, p_inicio: iso, p_duracion: s.duration, p_servicio: s.name, p_nombre: f.name, p_telefono: f.phone, p_correo: f.email || null, p_nota: f.note || null, p_token: b.token });
+    call.then(function (r) {
+      if (r && r.ok) { b.cloud = true; b.estado = r.estado || "pendiente"; return finish(b); }
+      var er = r && r.error;
+      if (er === "ocupado" || er === "pasado" || er === "lejano") { toast(er === "ocupado" ? "Ese horario se acaba de ocupar. Elige otro." : "Ese horario ya no está disponible."); B.when = null; B.busyAt = null; B.step = 2; return bookSwap(); }
+      if (er === "limite") { B.err = "Ya tienes 3 citas pendientes con este teléfono. Cancela una para pedir otra."; return bookSwap(); }
+      if (er === "codigo" && !retry) return doConfirm(true);
+      if (er === "perfil" || er === "no_encontrada") { B.offline = true; return finish(b); } /* agenda sin preparar: queda como solicitud por mensaje */
+      B.err = "No pudimos guardar tu cita. Inténtalo de nuevo."; bookSwap();
+    }, function () { B.offline = true; finish(b); }); /* sin conexión: respaldo por mensaje */
   }
   function bookAct(a, v) {
     if (a === "svc") { B.svc = v; B.when = null; B.step = 2; bookSwap(); }
-    else if (a === "day") { B.dayKey = v; if (B.when && ymd(B.when) !== v) B.when = null; renderBook(); }
-    else if (a === "time") { B.when = new Date(+v); setTimeout(function () { B.step = Math.max(B.step, 3); if (!B.form) B.form = me(); bookSwap(); }, 240); $$(".time").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.v === v); }); }
-    else if (a === "next") { B.step = 3; if (!B.form) B.form = me(); bookSwap(); }
-    else if (a === "back") { B.step = Math.max(1, B.step - 1); bookSwap(); }
-    else if (a === "step") { B.step = +v; bookSwap(); }
-    else if (a === "confirm") {
-      var old = mine(), f = B.form, s = svc(), A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", c = "";
-      for (var i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)];
-      var b = { code: (old && B.editing) ? old.code : inits(p).toUpperCase().slice(0, 2) + "-" + c, svcId: s.id, service: s.name, duration: s.duration, start: B.when.getTime(), name: f.name, phone: f.phone, email: f.email, note: f.note };
-      store("tarjetas:cita:" + p.slug, b); B.editing = false; B.just = true; B.cancelled = null; bookSwap(); window.scrollTo(0, 0);
+    else if (a === "day") { B.dayKey = v; if (B.when && T.dayKey(B.when, tz()) !== v) B.when = null; renderBook(); }
+    else if (a === "time") {
+      B.when = +v; $$(".time").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.v === v); });
+      var old = mine(), lock = B.editing && old && old.cloud;
+      setTimeout(function () { if (B.step !== 2) return; B.step = lock ? 4 : 3; if (!B.form) B.form = me(); bookSwap(); }, 240);
     }
+    else if (a === "next") { B.step = 3; if (!B.form) B.form = me(); bookSwap(); }
+    else if (a === "back") { B.step = Math.max(1, B.step - 1); B.err = ""; bookSwap(); }
+    else if (a === "step") { B.step = +v; B.err = ""; if (B.step === 2) B.busyAt = null; bookSwap(); }
+    else if (a === "confirm") doConfirm();
     else if (a === "resched") { var m = mine(); B = { step: 2, editing: true, svc: m.svcId, form: { name: m.name, phone: m.phone, email: m.email, note: m.note } }; bookSwap(); }
     else if (a === "cancel") { B.confirmCancel = true; renderBook(); }
     else if (a === "cancel-no") { B.confirmCancel = false; renderBook(); }
-    else if (a === "cancel-yes") { var o = mine(); store("tarjetas:cita:" + p.slug, null); B = { step: 1, cancelled: o }; renderBookCancelled(o); }
-    else if (a === "new") { B = { step: 1, form: me() }; bookSwap(); }
+    else if (a === "cancel-yes") {
+      var o = mine(), done = function () { saveMine(null); B = { step: 1, cancelled: o }; renderBookCancelled(o); };
+      if (o.cloud) N.rpc("agenda_cancelar", { p_codigo: o.code, p_token: o.token }).then(function (r) { if (r && (r.ok || r.error === "no_encontrada")) done(); else toast("No pudimos cancelar. Inténtalo de nuevo."); }, function () { toast("Sin conexión. Inténtalo de nuevo."); });
+      else done();
+    }
+    else if (a === "new") { if (mine() && mine().estado === "cancelada") saveMine(null); B = { step: 1, form: me() }; bookSwap(); }
     else if (a === "ics") { download("cita-" + mine().code + ".ics", ics(mine()), "text/calendar;charset=utf-8"); toast("Evento descargado"); }
   }
   function renderBookCancelled(o) {
@@ -272,6 +335,9 @@
     tab = t;
     $$(".panel").forEach(function (el) { el.classList.toggle("on", el.dataset.panel === t); });
     $$("#tabs button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === t); });
+    if (t === "cita") syncMine();
+    if (t === "panel" && window.Panel) window.Panel.mount($("#p-panel"), p, { esc: esc, ic: ic, toast: toast, digits: digits, firstName: firstName });
+    else if (window.Panel) window.Panel.leave();
     if (scroll !== false) window.scrollTo(0, 0);
     fit();
   }
@@ -279,7 +345,7 @@
   function route() {
     var parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean), slug = parts[0];
     if (!P[slug]) slug = CFG.default && P[CFG.default] ? CFG.default : Object.keys(P)[0];
-    var t = TABS.some(function (x) { return x[0] === parts[1]; }) ? parts[1] : "inicio";
+    var t = parts[1] === "panel" ? "panel" : (TABS.some(function (x) { return x[0] === parts[1]; }) ? parts[1] : "inicio");
     if (!p || p.slug !== slug) mount(slug);
     show(t);
   }
@@ -312,6 +378,7 @@
     if (e.target.matches && e.target.matches("[data-copy]") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); copy(e.target.dataset.copy); return; }
     if (e.target.closest && e.target.closest("input,textarea,select")) return;
     var i = TABS.map(function (t) { return t[0]; }).indexOf(tab);
+    if (i < 0) return;
     if (e.key === "ArrowRight" && i < TABS.length - 1) go(TABS[i + 1][0]); else if (e.key === "ArrowLeft" && i > 0) go(TABS[i - 1][0]);
   });
   document.addEventListener("submit", function (e) { if (e.target.id === "cform") onForm(e); });
@@ -330,8 +397,9 @@
   }, { passive: true });
   window.addEventListener("hashchange", route);
   var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(fit, 80); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && tab === "cita") syncMine(); });
 
   route();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
-  window.__tarjetas = { go: go, state: function () { return { p: p && p.slug, tab: tab, B: B }; } };
+  window.__tarjetas = { go: go, state: function () { return { p: p && p.slug, tab: tab, B: B, cloud: CLOUD }; } };
 })();
