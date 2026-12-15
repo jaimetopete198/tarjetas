@@ -138,8 +138,8 @@
     $("#favicon").href = p.favicon || ("data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="' + (p.accent || "#82786D") + '"/><text x="16" y="21" font-family="Inter,Arial" font-weight="700" font-size="13" text-anchor="middle" fill="#fff">' + esc(ini) + "</text></svg>"));
     $("#tabs").innerHTML = TABS.map(function (t) { return '<button type="button" role="tab" data-tab="' + t[0] + '" data-t="' + esc(t[1]) + '" aria-selected="false">' + esc(t[1]) + "</button>"; }).join("");
     drawAcct();
-    $("#p-perfil").innerHTML = '<div class="pf-hero">' + inicioHTML() + '</div><div class="pf-cv" id="pfCv"></div>';
-    renderCV(); renderBook(); renderContact(); renderCuenta();
+    $("#p-perfil").innerHTML = '<div class="pf-hero">' + inicioHTML() + '</div><div class="pf-hs" id="pfHs"></div><div class="pf-cv" id="pfCv"></div>';
+    renderCV(); hsRender(); renderBook(); renderContact(); renderCuenta();
   }
 
   /* ---------- 1 · presentación ---------- */
@@ -155,7 +155,7 @@
     var demo = (CFG.demo && Object.keys(P).length > 1) ? '<div class="demo rv" style="--d:5"><span class="mono">Ejemplos</span>' + Object.keys(P).map(function (k) { return '<a href="#/' + k + '" class="' + (k === p.slug ? "on" : "") + '">' + esc(P[k].role) + "</a>"; }).join("") + "</div>" : "";
     return '<div class="hero"><div class="hero-txt">' +
       '<h1 class="giant rv" style="--d:1"><span>' + esc(nm[0]) + "</span>" + (nm[1] ? '<span class="l2">' + esc(nm[1]) + "</span>" : "") + "</h1>" +
-      '<p class="lead rv" style="--d:2">' + esc(p.tagline) + "</p>" +
+      '<p class="lead rv" style="--d:2">' + esc(p.tagline).replace(/\.\s+/g, ". <br>") + "</p>" + /* cada frase en su renglón */
       '<div class="acts rv" style="--d:3">' + acts + "</div>" +
       '<button class="more mono rv" style="--d:4" type="button" data-go="cv">Currículum ' + ic("arrow") + "</button></div>" +
       '<div class="vis rv" style="--d:2" id="vis"><div class="halo"></div><div class="disc" data-z="10"></div>' +
@@ -165,16 +165,185 @@
 
   /* ---------- 2 · currículum ---------- */
   var CV = [["hago", "Qué hago"], ["estudios", "Dónde estudié"], ["trabajos", "Trabajos"], ["empresas", "Empresas"]];
+  /* una sección sin datos no se muestra: un perfil a medio llenar no enseña pestañas vacías */
+  function cvHas(k) {
+    if (k === "hago") return !!(p.does || (p.skills || []).length);
+    if (k === "estudios") return (p.studies || []).length > 0;
+    if (k === "trabajos") return (p.works || []).length > 0;
+    return (p.clients || []).length > 0;
+  }
   function renderCV() {
-    var idx = CV.map(function (c, i) { return '<li><button type="button" role="tab" data-cv="' + c[0] + '" aria-selected="' + (c[0] === cvSel) + '"><span class="n">0' + (i + 1) + "</span>" + c[1] + "</button></li>"; }).join("");
-    $("#pfCv").innerHTML = '<div class="cv"><div class="rv" style="--d:0"><ul class="idx" role="tablist" aria-label="Currículum">' + idx + '</ul></div><div class="cv-body glass rv" style="--d:2" id="cvBody">' + cvBody() + "</div></div>";
+    var L = CV.filter(function (c) { return cvHas(c[0]); }), box = $("#pfCv"), more = $(".pf-hero .more");
+    if (more) more.hidden = !L.length;
+    box.hidden = !L.length;
+    if (!L.length) { box.innerHTML = ""; return; }
+    if (!L.some(function (c) { return c[0] === cvSel; })) cvSel = L[0][0];
+    var idx = L.map(function (c) { return '<li><button type="button" role="tab" data-cv="' + c[0] + '" aria-selected="' + (c[0] === cvSel) + '">' + c[1] + "</button></li>"; }).join("");
+    box.innerHTML = '<div class="cv"><div class="rv" style="--d:0"><ul class="idx" id="cvIdx" role="tablist" aria-label="Currículum">' + idx + '</ul></div><div class="cv-body" id="cvBody">' + cvBody() + "</div></div>";
+    cvInk();
+  }
+  /* la línea fina del índice se desliza hasta la sección elegida (con el panel oculto no mide nada y se ajusta al mostrarlo) */
+  function cvInk(scrollTab) {
+    var ul = $("#cvIdx"), b = ul && ul.querySelector('[aria-selected="true"]');
+    if (!b || !b.offsetHeight) return;
+    ul.style.setProperty("--y", b.offsetTop + "px"); ul.style.setProperty("--h", b.offsetHeight + "px");
+    /* teléfono: el índice se desliza de lado y la pestaña elegida queda centrada a la vista */
+    if (scrollTab && ul.scrollWidth > ul.clientWidth + 1) ul.scrollTo({ left: b.offsetLeft - (ul.clientWidth - b.offsetWidth) / 2, behavior: "smooth" });
   }
   function cvBody() {
-    if (cvSel === "hago") return '<p class="big">' + esc(p.does) + '</p><div class="tags">' + (p.skills || []).map(function (s) { return "<span>" + esc(s) + "</span>"; }).join("") + "</div>";
-    if (cvSel === "estudios") return '<div class="rows">' + (p.studies || []).map(function (s) { return '<div class="row"><span class="mono">' + esc(s.year) + "</span><div><b>" + esc(s.title) + "</b><small>" + esc(s.school) + "</small></div></div>"; }).join("") + "</div>";
-    if (cvSel === "trabajos") return '<div class="rows">' + (p.works || []).map(function (w) { return '<div class="row work"><div><b>' + esc(w.title) + "</b><small>" + esc(w.type) + " · " + esc(w.year) + '</small></div><span class="res">' + esc(w.result) + "</span></div>"; }).join("") + "</div>";
-    return '<span class="mono cap">He trabajado con</span><div class="cos">' + (p.clients || []).map(function (c) { return "<span>" + esc(c) + "</span>"; }).join("") + "</div>";
+    var n = 0, d = function () { return ' style="--i:' + n++ + '"'; }; /* --i: orden de entrada, cada renglón aparece un poco después del anterior */
+    if (cvSel === "hago") return (p.does ? '<p class="big"' + d() + ">" + esc(p.does) + "</p>" : "") +
+      ((p.skills || []).length ? '<div class="tags"' + d() + ">" + p.skills.map(function (s) { return "<span>" + esc(s) + "</span>"; }).join("") + "</div>" : "");
+    if (cvSel === "estudios") return '<div class="rows">' + (p.studies || []).map(function (s) { return '<div class="row"' + d() + '><span class="yr">' + esc(s.year) + "</span><div><b>" + esc(s.title) + "</b><small>" + esc(s.school) + "</small></div></div>"; }).join("") + "</div>";
+    if (cvSel === "trabajos") return '<div class="rows">' + (p.works || []).map(function (w) { return '<div class="row work"' + d() + "><div><b>" + esc(w.title) + "</b><small>" + esc([w.type, w.year].filter(Boolean).join(" · ")) + '</small></div><span class="res">' + esc(w.result) + "</span></div>"; }).join("") + "</div>";
+    return '<span class="mono cap"' + d() + '>He trabajado con</span><div class="cos">' + (p.clients || []).map(function (c) { return "<span" + d() + ">" + esc(c) + "</span>"; }).join("") + "</div>";
   }
+
+  /* ---------- 1b · historias: carrusel giratorio de pantallas de celular ---------- */
+  /* Cada historia es una pantalla vertical 9:16, como las que se suben a Instagram. Se ven 4 de frente y 1 a cada lado,
+     más lejos, más chica y difuminada. Gira sola y también con el dedo, el mouse, las flechas o el teclado.
+     Sin "src" la pantalla es de muestra. Con "src": foto (.jpg .png .webp) o video (.mp4 .webm .mov). */
+  var HS = null, REDUCE = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  /* Cómo se ve cada tarjeta según su distancia d al centro (0 = en medio). Las distancias intermedias se interpolan, por eso gira suave.
+     [d, x en pasos (ancho + espacio), z (profundidad px), giro (grados), tamaño, difuminado (px), opacidad] */
+  var HS_KEYS = {
+    4: [[0, 0, 12, 0, 1, 0, 1], [.5, .5, 0, 3, 1, 0, 1], [1.5, 1.49, -30, 9, .975, 0, 1], [2.5, 2.34, -170, 26, .82, 4.5, .66], [3.5, 3.05, -330, 42, .68, 10, 0]],
+    2: [[0, 0, 12, 0, 1, 0, 1], [.5, .5, 0, 4, 1, 0, 1], [1.5, 1.42, -160, 26, .82, 4, .68], [2.5, 2.1, -320, 42, .68, 10, 0]],
+    m: [[0, 0, 12, 0, 1, 0, 1], [.5, .5, 0, 4, 1, 0, 1], [1.5, 1.16, -150, 24, .84, 3.5, .7], [2.5, 1.8, -300, 40, .7, 9, 0]]
+  };
+  function hsProf(K, d) {
+    var i = 0; while (i < K.length - 2 && d > K[i + 1][0]) i++;
+    var a = K[i], b = K[i + 1], u = Math.max(0, Math.min(1, (d - a[0]) / (b[0] - a[0]))), o = [], j;
+    for (j = 0; j < 7; j++) o[j] = a[j] + (b[j] - a[j]) * u;
+    return o;
+  }
+  function hsCard(s, i, n, j) {
+    var vid = s.src && /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(s.src), inner;
+    if (s.src) inner = vid
+      ? '<video class="hs-media" src="' + esc(s.src) + '"' + (s.poster ? ' poster="' + esc(s.poster) + '"' : "") + ' muted loop playsinline preload="metadata" tabindex="-1"></video>'
+      : '<img class="hs-media" src="' + esc(s.src) + '" alt="' + esc(s.title || "") + '" loading="lazy" draggable="false">';
+    else inner = '<div class="hs-ph hs-t' + (((s.tone != null ? s.tone : j) % 8 + 8) % 8) + '"><span class="hs-bars"><i></i><i></i><i></i></span><span class="hs-ico">' + ic(s.icon || "play") + '</span><span class="hs-cap">' + esc(s.title || "") + "</span></div>";
+    return '<article class="hs-card" style="visibility:hidden" role="group" aria-roledescription="historia" aria-label="' + esc((s.title || "Historia") + " (" + (i + 1) + " de " + n + ")") + '"><div class="hs-screen">' + inner + "</div></article>";
+  }
+  function hsRender() {
+    var box = $("#pfHs"), list = (p.stories || []).filter(Boolean), ring;
+    hsStop();
+    box.hidden = !list.length;
+    if (!list.length) { box.innerHTML = ""; return; }
+    ring = list.slice(); while (ring.length < 8) ring = ring.concat(list); /* para que dé la vuelta siempre hay al menos 8 */
+    box.innerHTML = '<div class="hs" role="region" aria-roledescription="carrusel" aria-label="Historias">' +
+      '<div class="hs-stage" id="hsStage" tabindex="0" aria-label="Historias. Con las flechas del teclado giran.">' + ring.map(function (s, i) { return hsCard(s, i, ring.length, i % list.length); }).join("") + "</div>" +
+      '<div class="hs-ctl"><button class="hs-nav" type="button" data-hs="-1" aria-label="Historia anterior">' + ic("back") + '</button><button class="hs-nav" type="button" data-hs="1" aria-label="Historia siguiente">' + ic("arrow") + "</button></div></div>";
+    HS = { box: box, stage: $("#hsStage"), cards: $$(".hs-card", box), n: ring.length, t: 0, target: 0, F: 0, W: 0, H: 0, pitch: 0, mode: "d", spread: (REDUCE || !window.IntersectionObserver) ? 1 : 0, last: 0, raf: 0, timer: 0, vis: false, hover: false, focus: false, drag: null, io: null };
+    hsBind();
+    hsLayout();
+  }
+  function hsStop() { var S = HS; if (!S) return; clearTimeout(S.timer); cancelAnimationFrame(S.raf); if (S.io) S.io.disconnect(); HS = null; }
+  /* tamaño y cuántas van de frente según el ancho disponible: 4 en pantalla grande, 2 en tableta y teléfono */
+  function hsLayout() {
+    var S = HS; if (!S) return;
+    var cw = S.stage.clientWidth; if (!cw) return; /* panel oculto: se mide al mostrarlo */
+    var phone = cw < 520, F = cw >= 900 ? 4 : 2, W;
+    if (F === 4) W = Math.min(226, cw / 6.15);
+    else if (!phone) W = Math.min(226, cw / 4.2);
+    else W = Math.min(196, (cw - 40) / 2.14);
+    W = Math.round(W);
+    S.mode = phone ? "m" : "d"; S.W = W; S.H = Math.round(W * 16 / 9); S.pitch = W * 1.14;
+    S.stage.style.setProperty("--hw", W + "px"); S.stage.style.setProperty("--hh", S.H + "px");
+    S.stage.style.height = (S.H + Math.round(W * .36)) + "px";
+    if (S.F !== F) { S.F = F; S.t = S.target = (F - 1) / 2; }
+    hsPaint();
+  }
+  /* una pasada: pone cada tarjeta donde le toca según su distancia al centro (t puede ser fracción mientras gira) */
+  function hsPaint() {
+    var S = HS; if (!S || !S.W) return;
+    var K = S.mode === "m" ? HS_KEYS.m : HS_KEYS[S.F], e = 1 - Math.pow(1 - S.spread, 3);
+    S.cards.forEach(function (el, c) {
+      var r = c - S.t; r -= S.n * Math.round(r / S.n);
+      var d = Math.abs(r), sg = r < 0 ? -1 : 1, k = hsProf(K, d), op = k[6] * e;
+      if (op < .012) { el.style.visibility = "hidden"; return; }
+      el.style.visibility = "visible";
+      el.style.opacity = op.toFixed(3);
+      el.style.transform = "translate3d(" + (sg * k[1] * S.pitch * e).toFixed(1) + "px,0," + k[2].toFixed(1) + "px) rotateY(" + (-sg * k[3]).toFixed(2) + "deg) scale(" + k[4].toFixed(3) + ")";
+      el.style.filter = k[5] > .1 ? "blur(" + k[5].toFixed(2) + "px)" : "none";
+      el.style.zIndex = String(100 - Math.round(d * 10));
+    });
+  }
+  function hsKick() { var S = HS; if (S && !S.raf) S.raf = requestAnimationFrame(hsTick); }
+  function hsTick(now) {
+    var S = HS; if (!S) return; S.raf = 0;
+    var dt = S.last ? Math.min(64, now - S.last) : 16, df;
+    S.last = now;
+    if (S.spread < 1 && S.vis) S.spread = Math.min(1, S.spread + dt / 1100); /* al aparecer, las pantallas salen del centro y se abren */
+    if (!S.drag) { df = S.target - S.t; if (Math.abs(df) < .0005) S.t = S.target; else S.t += df * (1 - Math.exp(-dt / 170)); }
+    hsPaint();
+    if (S.drag || S.t !== S.target || (S.spread < 1 && S.vis)) { S.raf = requestAnimationFrame(hsTick); return; }
+    S.last = 0;
+    if (S.t < 0 || S.t >= S.n) { var k = Math.floor(S.t / S.n) * S.n; S.t -= k; S.target -= k; hsPaint(); } /* la vuelta nunca crece sin fin */
+    hsAuto(); hsMedia();
+  }
+  function hsGo(d) { var S = HS; if (!S) return; S.target += d; if (REDUCE) { S.t = S.target; hsPaint(); } hsKick(); hsAuto(); }
+  /* gira solo cada 3.6 s, salvo si se está tocando, está fuera de pantalla o se pidió menos movimiento */
+  function hsAuto() {
+    var S = HS; if (!S) return;
+    clearTimeout(S.timer);
+    if (S.vis && !S.hover && !S.focus && !S.drag && !document.hidden && !REDUCE) S.timer = setTimeout(function () { hsGo(1); }, 3600);
+  }
+  /* los videos solo suenan a movimiento en las de frente y mientras la sección se ve */
+  function hsMedia() {
+    var S = HS; if (!S) return;
+    S.cards.forEach(function (el, c) {
+      var v = el.querySelector("video"); if (!v) return;
+      var r = c - S.t; r -= S.n * Math.round(r / S.n);
+      if (S.vis && !document.hidden && Math.abs(r) < S.F / 2 + .01) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } else v.pause();
+    });
+  }
+  function hsBind() {
+    var S = HS, st = S.stage, d = null;
+    S.box.addEventListener("click", function (e) { var b = e.target.closest("[data-hs]"); if (b) hsGo(+b.dataset.hs); });
+    st.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      d = S.drag = { id: e.pointerId, x0: e.clientX, t0: S.t, moved: false, card: e.target.closest(".hs-card"), s: [[e.timeStamp, e.clientX]] };
+    });
+    st.addEventListener("pointermove", function (e) {
+      if (!d || e.pointerId !== d.id) return;
+      var dx = e.clientX - d.x0;
+      if (!d.moved && Math.abs(dx) > 7) { d.moved = true; st.classList.add("drag"); try { st.setPointerCapture(d.id); } catch (x) { /* nada */ } }
+      if (d.moved) { S.t = d.t0 - dx / S.pitch; d.s.push([e.timeStamp, e.clientX]); if (d.s.length > 6) d.s.shift(); hsKick(); }
+    });
+    function end(e) {
+      if (!d || e.pointerId !== d.id) return;
+      var w = d, base = S.F % 2 ? 0 : .5, a, b, v, r;
+      d = S.drag = null; st.classList.remove("drag");
+      if (w.moved) { /* soltó arrastrando: se queda en la más cercana, con un poco de impulso */
+        a = w.s[0]; b = w.s[w.s.length - 1]; v = (b[1] - a[1]) / Math.max(30, b[0] - a[0]);
+        S.target = Math.round(S.t - Math.max(-1.6, Math.min(1.6, v * 150 / S.pitch)) - base) + base;
+      } else if (w.card && e.type === "pointerup") { /* un toque en una de los lados la trae al frente */
+        r = S.cards.indexOf(w.card) - S.t; r -= S.n * Math.round(r / S.n);
+        if (r < -S.F / 2) S.target = Math.round(S.target - base) + base - 1; else if (r > S.F / 2) S.target = Math.round(S.target - base) + base + 1;
+      }
+      hsKick(); hsAuto(); hsMedia();
+    }
+    st.addEventListener("pointerup", end); st.addEventListener("pointercancel", end);
+    st.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") { S.hover = true; hsAuto(); } });
+    st.addEventListener("pointerleave", function () {
+      S.hover = false;
+      if (d && !d.moved) d = S.drag = null; /* apretó adentro y soltó afuera sin arrastrar: no se queda "agarrada" */
+      hsAuto();
+    });
+    st.addEventListener("focus", function () { S.focus = st.matches(":focus-visible"); hsAuto(); }); /* solo el foco del teclado detiene el giro, no un clic */
+    st.addEventListener("blur", function () { S.focus = false; hsAuto(); });
+    st.addEventListener("keydown", function (e) { if (e.key === "ArrowLeft") { e.preventDefault(); hsGo(-1); } else if (e.key === "ArrowRight") { e.preventDefault(); hsGo(1); } });
+    if (window.IntersectionObserver) {
+      S.io = new IntersectionObserver(function (en) {
+        var v = en[0].isIntersecting; if (v === S.vis) return;
+        S.vis = v; if (v) { hsLayout(); hsKick(); }
+        hsAuto(); hsMedia();
+      }, { threshold: .2 });
+      S.io.observe(S.box);
+    } else S.vis = true;
+  }
+  document.addEventListener("visibilitychange", function () { hsAuto(); hsMedia(); });
 
   /* ---------- 3 · cita en 4 pasos ---------- */
   var STEPS = ["Servicio", "Día y hora", "Tus datos", "Confirmar"];
@@ -330,7 +499,7 @@
     if (s > 1 && !svc()) s = B.step = 1; /* el servicio guardado ya no existe: vuelve a elegir */
     if (s === 1) {
       html = head("¿Qué necesitas?") + '<div class="opts">' + (p.services || []).map(function (x) {
-        return '<button type="button" class="opt" data-act="svc" data-v="' + esc(x.id) + '" aria-pressed="' + (B.svc === x.id) + '"><span class="oi">' + ic(x.icon || "check") + "</span><span><b>" + esc(x.name) + "</b><small>" + x.duration + ' min</small></span><span class="pr">' + esc(x.price || "") + "</span></button>";
+        return '<button type="button" class="opt" data-act="svc" data-v="' + esc(x.id) + '" aria-pressed="' + (B.svc === x.id) + '"><span class="oi">' + ic(x.icon || "check") + "</span><span><b>" + esc(x.name) + "</b><small>" + esc(x.desc || x.duration + " min") + '</small></span><span class="pr">' + esc(x.price || "") + "</span></button>";
       }).join("") + "</div>" + urgHTML();
     } else if (s === 2) {
       if (!ensureBusy()) return head("¿Cuándo te viene bien?") + '<p class="dim loading">Buscando horarios…</p><div class="bf">' + back() + "</div>";
@@ -529,7 +698,7 @@
   function renderContact() {
     $("#p-contacto").innerHTML = '<div class="ctc"><div class="rv" style="--d:1"><div class="cardwrap" id="cw"><div class="card" id="card"><div class="card-in">' + cardFaces() + '</div></div></div>' +
       '<div class="card-ctl"><button class="btn sm" type="button" data-act="flip">' + ic("flip") + ' Girar tarjeta</button><button class="btn sm" type="button" data-act="qrsvg">' + ic("download") + " Descargar QR</button>" + '</div></div>' +
-      '<div class="rv" style="--d:2"><h2 class="giant ch" data-max="100"><span class="l2">¡Contáctanos!</span></h2><div class="stabs" role="tablist"><button type="button" role="tab" data-st="contacto" aria-selected="true">Contacto</button><button type="button" role="tab" data-st="redes" aria-selected="false">Redes</button><button type="button" role="tab" data-st="empresa" aria-selected="false">Empresa</button></div><div id="stBody">' + stBody() + '</div>' +
+      '<div class="rv" style="--d:2"><h2 class="giant ch" data-max="100" data-scale=".71"><span class="l2">¡Contáctanos!</span></h2><div class="stabs" role="tablist"><button type="button" role="tab" data-st="contacto" aria-selected="true">Contacto</button><button type="button" role="tab" data-st="redes" aria-selected="false">Redes</button><button type="button" role="tab" data-st="empresa" aria-selected="false">Empresa</button></div><div id="stBody">' + stBody() + '</div>' +
       '<div class="save-row"><button class="btn main" type="button" data-act="save">' + ic("userplus") + ' Guardar en mis contactos</button><button class="btn" type="button" data-act="share">' + ic("share") + " Compartir tarjeta</button></div></div></div>";
   }
   function cardFaces() {
@@ -565,7 +734,7 @@
     if (t === "panel" && window.Panel) window.Panel.mount($("#p-panel"), p, { esc: esc, ic: ic, toast: toast, digits: digits, firstName: firstName, fmtCel: fmtCel });
     else if (window.Panel) window.Panel.leave();
     if (scroll !== false) window.scrollTo(0, 0);
-    fit();
+    fit(); cvInk(); hsLayout();
   }
   function toCv() { var c = $("#pfCv"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
   function go(t) {
@@ -588,6 +757,7 @@
       var small = innerWidth <= 960, s = Math.min(small ? 96 : 230, innerHeight * (small ? .14 : .2), innerWidth * (small ? .2 : .17), +h.dataset.max || 1e4);
       h.style.setProperty("--fs", s + "px");
       for (var g = 0; g < 30 && h.scrollWidth > box.clientWidth + 1 && s > 30; g++) { s = Math.max(30, s * Math.min(.96, box.clientWidth / h.scrollWidth)); h.style.setProperty("--fs", s + "px"); }
+      if (+h.dataset.scale) h.style.setProperty("--fs", s * h.dataset.scale + "px"); /* data-scale: reduce el tamaño ya ajustado (ej. .71 = 29 % más chico) */
     });
   }
 
@@ -598,7 +768,7 @@
     if (el.dataset.ac) { AC = el.dataset.ac; renderCuenta(); return; }
     if (el.dataset.go) { go(el.dataset.go); return; }
     if (el.dataset.tab) { go(el.dataset.tab); return; }
-    if (el.dataset.cv) { cvSel = el.dataset.cv; $$("[data-cv]").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.cv === cvSel); }); var cb = $("#cvBody"); cb.innerHTML = cvBody(); cb.classList.remove("swap"); void cb.offsetWidth; cb.classList.add("swap"); return; }
+    if (el.dataset.cv) { cvSel = el.dataset.cv; $$("[data-cv]").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.cv === cvSel); }); $("#cvBody").innerHTML = cvBody(); cvInk(true); return; }
     if (el.dataset.st) { stSel = el.dataset.st; $$("[data-st]").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.st === stSel); }); var sb = $("#stBody"); sb.innerHTML = stBody(); sb.classList.remove("swap"); void sb.offsetWidth; sb.classList.add("swap"); return; }
     var a = el.dataset.act; if (!a) return;
     if (a === "save") saveContact();
@@ -610,7 +780,7 @@
   });
   document.addEventListener("keydown", function (e) {
     if (e.target.matches && e.target.matches("[data-copy]") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); copy(e.target.dataset.copy); return; }
-    if (e.target.closest && e.target.closest("input,textarea,select,.dcar")) return;
+    if (e.target.closest && e.target.closest("input,textarea,select,.dcar,.hs-stage")) return; /* en esos, las flechas son suyas */
     var i = TABS.map(function (t) { return t[0]; }).indexOf(tab);
     if (i < 0) return;
     if (e.key === "ArrowRight" && i < TABS.length - 1) go(TABS[i + 1][0]); else if (e.key === "ArrowLeft" && i > 0) go(TABS[i - 1][0]);
@@ -637,7 +807,7 @@
     });
   }, { passive: true });
   window.addEventListener("hashchange", route);
-  var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { fit(); dCenter(); timesFit(); }, 80); });
+  var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { fit(); dCenter(); timesFit(); cvInk(); hsLayout(); }, 80); });
   window.addEventListener("scroll", function () { var t = $("#top"); if (t) t.classList.toggle("scrolled", window.scrollY > 4); }, { passive: true });
   var typingT;
   document.addEventListener("focusin", function (e) { if (e.target.matches && e.target.matches("input,textarea,select")) { clearTimeout(typingT); document.body.classList.add("typing"); } });
@@ -645,6 +815,6 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden && tab === "cita") syncMine(); });
 
   route();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(); cvInk(); });
   window.__tarjetas = { go: go, state: function () { return { p: p && p.slug, tab: tab, B: B, cloud: CLOUD }; } };
 })();

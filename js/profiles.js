@@ -12,7 +12,7 @@ window.PROFILES = {
     logo: "assets/logo.svg", favicon: "assets/favicon.svg",
     role: "Cirujano dentista", specialty: "Estética y rehabilitación oral",
     company: "MARTINALEXEI", city: "Guadalajara, Jal.",
-    tagline: "Sonrisas diseñadas a tu medida. Sin dolor y sin sorpresas.",
+    tagline: "Detrás de cada sonrisa hay una historia. Cuidarla es mi especialidad.",
     phone: "+52 33 0000 0000", whatsapp: "", email: "contacto@martinalexei.mx",
     web: "https://jaimetopete198.github.io/martinalexei/",
     address: "Av. Ejemplo 123, Col. Centro, Guadalajara, Jal.", mapQuery: "Guadalajara, Jalisco",
@@ -23,7 +23,7 @@ window.PROFILES = {
       { k: "globe", label: "Sitio web", handle: "martinalexei", url: "https://jaimetopete198.github.io/martinalexei/" }
     ],
     business: [["Empresa", "MARTINALEXEI Odontología"], ["Giro", "Salud dental estética"], ["Cédula", "0000000"], ["Dirección", "Av. Ejemplo 123, Guadalajara"], ["Horario", "Lun–Vie 9–14 h y 16–18 h · Sáb 9–14 h"]],
-    stats: [["7+", "años"], ["500+", "empleados"], ["4.9", "en Google"]],
+    stats: [["7+", "años"], ["500+", "tratamientos"], ["4.9", "en Google"]],
     does: "Diseño sonrisas con tecnología digital: blanqueamiento, carillas, ortodoncia invisible e implantes.",
     skills: ["Estética dental", "Ortodoncia invisible", "Implantes", "Urgencias"],
     studies: [
@@ -37,11 +37,24 @@ window.PROFILES = {
       { title: "Rehabilitación con implantes", type: "Cirugía guiada", year: "2025", result: "Resultado natural y duradero" }
     ],
     clients: ["Estudio Creativo MX", "Casa Productora", "Clínica del Valle", "Agencia Talento"],
+    /* Historias: carrusel giratorio de pantallas de celular (como las de Instagram). Estas son de muestra (sin "src").
+       Para poner las tuyas sube los archivos a assets/historias/ y escribe, por cada una:
+       { src: "assets/historias/01.jpg" }   o   { src: "assets/historias/02.mp4", poster: "assets/historias/02.jpg" } */
+    stories: [
+      { title: "Limpieza", icon: "sparkle", tone: 0 },
+      { title: "Blanqueamiento", icon: "sun", tone: 1 },
+      { title: "Implantes", icon: "tooth", tone: 2 },
+      { title: "Cirugía oral", icon: "cross", tone: 3 },
+      { title: "Tu primera visita", icon: "play", tone: 4 },
+      { title: "El consultorio", icon: "play", tone: 5 },
+      { title: "Tecnología digital", icon: "play", tone: 6 },
+      { title: "Cuidado diario", icon: "play", tone: 7 }
+    ],
     services: [
-      { id: "lim", name: "Limpieza y revisión", duration: 60, price: "Desde $800", icon: "sparkle" },
-      { id: "blq", name: "Blanqueamiento", duration: 60, price: "Desde $3,500", icon: "sun" },
-      { id: "imp", name: "Implantes", duration: 60, price: "Desde $1,200", icon: "tooth" },
-      { id: "cir", name: "Cirugía", duration: 60, price: "Desde $1,500", icon: "cross" }
+      { id: "lim", name: "Limpieza dental y valoración clínica", desc: "Prevención, diagnóstico y cuidado de la salud bucal.", duration: 60, price: "Desde $800", icon: "sparkle" },
+      { id: "blq", name: "Blanqueamiento dental profesional", desc: "Tratamiento estético del color dental.", duration: 60, price: "Desde $3,500", icon: "sun" },
+      { id: "imp", name: "Colocación de implantes dentales", desc: "Sustitución de piezas dentales perdidas.", duration: 60, price: "Desde $1,200", icon: "tooth" },
+      { id: "cir", name: "Cirugía oral y extracciones dentales", desc: "Procedimientos quirúrgicos bucodentales.", duration: 60, price: "Desde $1,500", icon: "cross" }
     ],
     /* Horario: cada día puede tener varios bloques [abre, cierra] (aquí mañana y tarde, con pausa para comer).
        Un solo bloque también vale: 6: [9, 14].  Un cliente por hora: slot = duración = 60 min. */

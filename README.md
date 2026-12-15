@@ -23,6 +23,7 @@ Abre http://localhost:8771. Esta página es del **Dr. Martin Alexei** (`only: "m
 | `js/qr.js` | Generador de QR propio (sin librerías); comprobado con lector real hasta 209 caracteres |
 | `css/styles.css` | Diseño (Inter para el texto y Playfair Display, serif, para rótulos, fechas y pestañas) |
 | `assets/logo.svg`, `assets/favicon.svg` | Logo de MARTINALEXEI (encabezado) y favicon; se asignan en el perfil con `logo` y `favicon` |
+| `assets/historias/` | Fotos y videos de las historias del carrusel del Perfil (se crea al subir la primera; ver «Historias») |
 
 ## Agregar un cliente
 1. En `js/profiles.js` copia un bloque, cambia la clave y `slug`, y llena los datos.
@@ -32,17 +33,36 @@ Abre http://localhost:8771. Esta página es del **Dr. Martin Alexei** (`only: "m
 5. Al entregar, escribe la dirección pública final en `baseUrl` **antes de imprimir** (el QR queda fijo). Si el sitio es de una sola persona, pon su clave en `only`.
 
 ## Qué hace cada parte
-- **Encabezado** chico: el logo de MARTINALEXEI **centrado** y, a la derecha, el ícono de usuario (Mi usuario).
+- **Encabezado** bajito (67 px en laptop, 56 en teléfono): el logo de MARTINALEXEI **centrado** y chico y, a la derecha, el ícono de usuario (Mi usuario). Al bajar no lleva línea: solo una sombra apenas visible que da un poco de profundidad.
 - **Pestañas flotantes**, centradas abajo y sin contenedor: **Perfil**, **Nueva Cita** y **Contacto**, en la letra de los títulos (Inter), chicas y en gris claro; la elegida va en negritas y en negro. En teléfono se esconden mientras escribes en un formulario.
 - **Mi usuario** (ícono del encabezado, `#/<perfil>/cuenta`): login rápido para el paciente con nombre, apellido, celular y correo. El usuario se arma solo: **nombre + 2 primeras letras del apellido** (Ana Pérez → `anape`). Si ya existe, se añade la siguiente letra: `anaper`, `anapere`… y si el apellido se acaba, un número. Con el usuario ya no se vuelven a escribir los datos al agendar.
-- **Perfil** (`#/<perfil>`): arriba la presentación (nombre grande, cifras —hoy 7+ años, 500+ empleados y 4.9 en Google, en `stats`— y accesos rápidos: llamar, WhatsApp, correo, guardar contacto, compartir) y, al bajar, el currículum: qué hago · dónde estudié · trabajos · empresas con las que he trabajado. `#/<perfil>/cv` abre directo en el currículum; las direcciones anteriores `#/<perfil>/inicio` también siguen funcionando.
+- **Perfil** (`#/<perfil>`): de arriba abajo, tres bloques.
+  1. **Presentación**: nombre grande, la frase (`tagline`; cada oración va en su propio renglón), cifras (`stats`: hoy 7+ años, 500+ tratamientos y 4.9 en Google) y accesos rápidos: llamar, WhatsApp, correo, guardar contacto, compartir.
+  2. **Historias**: un carrusel giratorio de pantallas con forma de celular (9:16), como lo que se sube a Instagram. En laptop y tableta horizontal se ven **4 de frente y 1 a cada lado**, más lejos, más chica y difuminada; en tableta vertical y teléfono, 2 de frente y 1 a cada lado (en teléfono las de los lados asoman por la orilla). Gira sola cada 3.6 s (se detiene al pasar el mouse, al enfocarlo con el teclado, al arrastrar o si el visitante pidió menos movimiento) y también con el dedo o el mouse (arrastrar), con las flechas de abajo, con ← → del teclado o tocando una pantalla de los lados.
+  3. **Currículum**: qué hago · dónde estudié · trabajos · empresas con las que he trabajado, en letra serif y sin números; la raya de la izquierda se desliza a la sección elegida (en teléfono son pestañas con subrayado que se deslizan de lado). Una sección sin datos se oculta sola, y si no hay ninguna desaparece también el bloque y el enlace «Currículum ↓».
+
+  `#/<perfil>/cv` abre directo en el currículum; las direcciones anteriores `#/<perfil>/inicio` también siguen funcionando.
+
+### Historias (`stories` en el perfil)
+Cada historia es `{ title, icon, tone }` y se ve como **pantalla de muestra** (degradado suave con su título); con `src` se vuelve la foto o el video de verdad:
+```js
+stories: [
+  { title: "Limpieza", icon: "sparkle", tone: 0 },                        // muestra
+  { src: "assets/historias/01.jpg", title: "Mi consultorio" },            // foto (.jpg .png .webp)
+  { src: "assets/historias/02.mp4", poster: "assets/historias/02.jpg" },  // video (.mp4 .webm .mov), sin sonido y en bucle
+]
+```
+- Pon los archivos en `assets/historias/`. Lo ideal es **vertical 9:16** (por ejemplo 1080 × 1920); si no, se recorta al centro. Un video se reproduce solo mientras su pantalla va de frente y la sección se ve.
+- Con menos de 8 historias se repiten para que el giro dé la vuelta completa. Sin `stories` (o vacío) el bloque no aparece.
+- Hoy el perfil trae 8 **pantallas de muestra**: cámbialas por las reales antes de entregar. Aún no existe visor a pantalla completa al tocar una historia.
 - **Nueva Cita**: servicio → día y hora → tu usuario (crearlo o confirmar que eres tú) → confirmar. Los días van en un **carrusel centrado**: el día elegido siempre queda en medio, con los vecinos a los lados más chicos y más claros (flechas, arrastrar, flechas del teclado o tocar el día de al lado; en teléfono sin flechas). Las horas van todas juntas, en orden, centradas y en filas parejas (siete caben en una; en teléfono, cuatro y tres). Al pie del primer paso hay un aviso discreto «Urgencia dental: contáctanos» (lleva a WhatsApp si está puesto; si no, a llamar; y sin datos, a la pestaña Contacto). Se agrega al calendario (Google o .ics), se puede reprogramar o cancelar, y con la agenda compartida muestra si el consultorio ya la confirmó.
 - **Panel** (`#/<perfil>/panel`, con cuenta): citas próximas, confirmar, cancelar, bloquear horarios e historial.
-- **Contacto** (`#/<perfil>/contacto`), con el título «¡Contáctanos!»: tarjeta que gira con QR, teléfono/correo/web/dirección (tocar = acción, ícono = copiar), redes y datos de la empresa. "Guardar en mis contactos" descarga un .vcf.
+- **Contacto** (`#/<perfil>/contacto`), con el título «¡Contáctanos!» (29 % más chico que antes): tarjeta que gira con QR, teléfono/correo/web/dirección (tocar = acción, ícono = copiar), redes y datos de la empresa. "Guardar en mis contactos" descarga un .vcf.
 
 ## Servicios y horario
 Todo vive en el perfil (`js/profiles.js`):
-- `services`: la lista, en el orden en que se muestra (`id`, `name`, `duration` en minutos, `price`, `icon`). Íconos disponibles: `sparkle`, `sun`, `tooth`, `cross`, `check`, `alert`, `file`, `building`, `globe`.
+- `services`: la lista, en el orden en que se muestra (`id`, `name`, `desc`, `duration` en minutos, `price`, `icon`). En el primer paso de Nueva Cita cada servicio se ve con su nombre, su descripción corta (`desc`; si falta, se muestra la duración) y el precio (en teléfono, el precio va debajo del texto). Íconos disponibles: `sparkle`, `sun`, `tooth`, `cross`, `check`, `alert`, `file`, `building`, `globe`, `play`.
+- Servicios actuales: Limpieza dental y valoración clínica · Blanqueamiento dental profesional · Colocación de implantes dentales · Cirugía oral y extracciones dentales.
 - `schedule`: por día de la semana (1 = lunes … 6 = sábado, 0 = domingo), uno o varios bloques `[abre, cierra]`. Con pausa para comer: `1: [[9, 14], [16, 18]]`; con un solo bloque: `6: [9, 14]`. Un día que no aparece es de descanso.
 - `slot`: cada cuántos minutos arranca una hora (60 = un cliente por hora); `lead`: horas mínimas de anticipación; `ahead`: cuántos días hacia adelante se puede agendar (28 si no se pone).
 - Las horas de todos los bloques salen juntas y en orden, sin separar mañana y tarde.
