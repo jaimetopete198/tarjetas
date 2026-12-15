@@ -85,7 +85,7 @@ window.Panel = (function () {
       }).join("") : '<p class="dim pn-empty">No hay horarios bloqueados.</p>');
   }
 
-  function head(right) { return '<div class="pn-h"><div><div class="eyebrow mono">Panel · ' + u.esc(p.company || p.name) + '</div><h2 class="h2">Agenda<br><em>del consultorio.</em></h2></div>' + (right || "") + "</div>"; }
+  function head(right) { return '<div class="pn-h"><div><h2 class="h2">Agenda<br><em>del consultorio.</em></h2></div>' + (right || "") + "</div>"; }
   function draw() {
     if (!el) return;
     if (!N.enabled()) { el.innerHTML = '<div class="pn">' + head() + '<div class="glass pn-b"><p class="big">La agenda compartida todavía no está conectada.</p><p class="dim" style="margin-top:12px">Falta llenar <b>cloud</b> en js/profiles.js (ver README).</p></div></div>'; return; }

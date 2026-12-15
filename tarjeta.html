@@ -6,7 +6,7 @@
 <title>Tarjeta para imprimir</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* Tarjeta de 9 × 5 cm (frente y reverso). En pantalla se agranda; al imprimir mide lo real. */
 :root{--mm:4px;--ac:#82786D;--ac1:color-mix(in srgb,var(--ac) 9%,#fff);--ac2:color-mix(in srgb,var(--ac) 22%,#fff);--text:#111114;--dim:#6f6f78}
@@ -18,7 +18,7 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:#fff;
 .bar p{color:var(--dim);font-size:14px;max-width:34em;margin-top:8px;line-height:1.5}
 .btn{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--text);background:var(--text);color:#fff;border-radius:999px;padding:13px 26px;font:600 15px 'Inter',sans-serif;cursor:pointer}
 .sel{display:flex;gap:6px 18px;flex-wrap:wrap;margin-top:14px}
-.sel a{font:11px 'Share Tech Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:#a2a2ab;text-decoration:none}
+.sel a{font:11px 'Playfair Display',Georgia,serif;letter-spacing:.16em;text-transform:uppercase;color:#a2a2ab;text-decoration:none}
 .sel a.on,.sel a:hover{color:var(--text)}
 .sheet{max-width:980px;margin:0 auto;display:flex;flex-wrap:wrap;gap:calc(8 * var(--mm));justify-content:center}
 .c{width:calc(90 * var(--mm));height:calc(50 * var(--mm));border-radius:calc(2.2 * var(--mm));position:relative;overflow:hidden;background:linear-gradient(150deg,#fff 34%,var(--ac1));box-shadow:0 calc(8 * var(--mm)) calc(14 * var(--mm)) calc(-8 * var(--mm)) rgba(17,17,20,.5),0 0 0 1px rgba(17,17,20,.08);padding:calc(5 * var(--mm)) calc(6 * var(--mm));display:flex;flex-direction:column;justify-content:space-between}
@@ -26,14 +26,15 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:#fff;
 .c>*{position:relative}
 .top{display:flex;justify-content:space-between;align-items:center}
 .ini{width:calc(7 * var(--mm));height:calc(7 * var(--mm));border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid rgba(17,17,20,.1);font-weight:700;font-size:calc(2.4 * var(--mm))}
-.mono{font:calc(2 * var(--mm)) 'Share Tech Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.mono{font:calc(2 * var(--mm)) 'Playfair Display',Georgia,serif;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
 .nm{font-weight:700;letter-spacing:-.06em;line-height:.95;font-size:calc(7.4 * var(--mm))}
 .rl{font-size:calc(2.8 * var(--mm));color:var(--dim);margin-top:calc(1 * var(--mm))}
-.ct{font:calc(2.1 * var(--mm)) 'Share Tech Mono',monospace;color:var(--dim);line-height:1.7;margin-top:calc(2.4 * var(--mm));letter-spacing:.04em}
+.ct{font:calc(2.1 * var(--mm)) 'Playfair Display',Georgia,serif;color:var(--dim);line-height:1.7;margin-top:calc(2.4 * var(--mm));letter-spacing:.04em}
 .b{align-items:center;justify-content:center;text-align:center;gap:calc(2 * var(--mm))}
 .qr{background:#fff;border-radius:calc(2 * var(--mm));padding:calc(2 * var(--mm));line-height:0;box-shadow:0 0 0 1px rgba(17,17,20,.06)}
 .qr svg{width:calc(28 * var(--mm));height:calc(28 * var(--mm))}
-.u{font:calc(1.9 * var(--mm)) 'Share Tech Mono',monospace;color:var(--dim);letter-spacing:.04em;overflow-wrap:anywhere;max-width:calc(76 * var(--mm))}
+.u{font:calc(1.9 * var(--mm)) 'Playfair Display',Georgia,serif;color:var(--dim);letter-spacing:.04em;overflow-wrap:anywhere;max-width:calc(76 * var(--mm))}
+.mono,.ct,.u,.sel a{font-variant-numeric:lining-nums;font-weight:500}
 .tip{max-width:980px;margin:34px auto 0;color:var(--dim);font-size:13.5px;line-height:1.6}
 @media print{
   :root{--mm:1mm}

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
 <link rel="icon" id="favicon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -43,6 +43,10 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 16.5v3M17 18h3"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 3 19.5h18z"/><path d="M12 10v4M12 16.8v.1"/></symbol>
+  <symbol id="i-tooth" viewBox="0 0 24 24"><path d="M12 6.2C10.6 5.2 9.2 4.5 7.8 4.5 5.4 4.5 3.8 6.4 3.8 8.8c0 1.8.7 3 1.2 4.6.6 1.9.8 4.8 1.5 6.2.4.8 1.3.9 1.7 0 .7-1.4.9-3.7 1.6-4.7.6-.8 1.4-1.1 2.2-1.1s1.6.3 2.2 1.1c.7 1 .9 3.3 1.6 4.7.4.9 1.3.8 1.7 0 .7-1.4.9-4.3 1.5-6.2.5-1.6 1.2-2.8 1.2-4.6 0-2.4-1.6-4.3-4-4.3-1.4 0-2.8.7-4.2 1.7z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.8"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M18 6l-1.6 1.6M7.6 16.4 6 18"/></symbol>
+  <symbol id="i-cross" viewBox="0 0 24 24"><path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3.5h6.5L18 8v12.5H7z"/><path d="M13 3.5V8h5M9.5 13h5M9.5 16h5"/></symbol>
   <symbol id="i-building" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 8h2M13 8h2M9 12h2M13 12h2M10 20.5v-4h4v4"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></symbol>
@@ -51,27 +55,24 @@
 
 <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
 
-<!-- encabezado: mismo formato que WhiteHarbor (logo a la izquierda, enlaces e ícono a la derecha; en teléfono, ícono y menú de tres rayas) -->
+<!-- encabezado chico: solo el logo y, a la derecha, el ícono de usuario. Las secciones van abajo (#tabs) -->
 <header class="top" id="top">
   <div class="top-in">
     <a class="logo" id="logo" href="#/" aria-label="Inicio"></a>
-    <div class="hr">
-      <nav class="tabs" id="tabs" role="tablist" aria-label="Secciones"></nav>
-      <button class="acct" id="acct" type="button" data-go="cuenta" aria-label="Mi usuario" title="Mi usuario"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg></button>
-      <button class="burger" id="burger" type="button" data-act="menu" aria-label="Menú" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
-    </div>
+    <button class="acct" id="acct" type="button" data-go="cuenta" aria-label="Mi usuario" title="Mi usuario"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg></button>
   </div>
 </header>
-<nav class="menu" id="menu" aria-label="Menú" aria-hidden="true"></nav>
 
 <main id="app">
-  <section class="panel" id="p-inicio" data-panel="inicio" role="tabpanel" aria-label="Presentación"></section>
-  <section class="panel" id="p-cv" data-panel="cv" role="tabpanel" aria-label="Currículum"></section>
-  <section class="panel" id="p-cita" data-panel="cita" role="tabpanel" aria-label="Cita"></section>
+  <section class="panel" id="p-perfil" data-panel="perfil" role="tabpanel" aria-label="Perfil"></section>
+  <section class="panel" id="p-cita" data-panel="cita" role="tabpanel" aria-label="Nueva Cita"></section>
   <section class="panel" id="p-contacto" data-panel="contacto" role="tabpanel" aria-label="Tarjeta"></section>
   <section class="panel" id="p-cuenta" data-panel="cuenta" role="tabpanel" aria-label="Mi usuario"></section>
   <section class="panel" id="p-panel" data-panel="panel" role="tabpanel" aria-label="Panel del consultorio"></section>
 </main>
+
+<!-- pestañas flotantes, centradas abajo: Perfil · Nueva Cita · Tarjeta (la elegida va en negritas) -->
+<nav class="dock" id="tabs" role="tablist" aria-label="Secciones"></nav>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

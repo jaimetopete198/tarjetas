@@ -16,13 +16,13 @@ window.PROFILES = {
     phone: "+52 33 0000 0000", whatsapp: "", email: "contacto@martinalexei.mx",
     web: "https://jaimetopete198.github.io/martinalexei/",
     address: "Av. Ejemplo 123, Col. Centro, Guadalajara, Jal.", mapQuery: "Guadalajara, Jalisco",
-    hours: "Lun–Vie 9:00–19:00 · Sáb 9:00–14:00",
+    hours: "Lun–Vie 9:00–14:00 y 16:00–18:00 · Sáb 9:00–14:00",
     social: [
       { k: "instagram", label: "Instagram", handle: "@martinalexei", url: "https://www.instagram.com/martinalexei" },
       { k: "linkedin", label: "LinkedIn", handle: "Martin Alexei", url: "https://www.linkedin.com/" },
       { k: "globe", label: "Sitio web", handle: "martinalexei", url: "https://jaimetopete198.github.io/martinalexei/" }
     ],
-    business: [["Empresa", "MARTINALEXEI Odontología"], ["Giro", "Salud dental estética"], ["Cédula", "0000000"], ["Dirección", "Av. Ejemplo 123, Guadalajara"], ["Horario", "Lun–Vie 9–19 h · Sáb 9–14 h"]],
+    business: [["Empresa", "MARTINALEXEI Odontología"], ["Giro", "Salud dental estética"], ["Cédula", "0000000"], ["Dirección", "Av. Ejemplo 123, Guadalajara"], ["Horario", "Lun–Vie 9–14 h y 16–18 h · Sáb 9–14 h"]],
     stats: [["12+", "años"], ["3,500+", "pacientes"], ["4.9", "en Google"]],
     does: "Diseño sonrisas con tecnología digital: blanqueamiento, carillas, ortodoncia invisible e implantes.",
     skills: ["Estética dental", "Ortodoncia invisible", "Implantes", "Urgencias"],
@@ -38,12 +38,14 @@ window.PROFILES = {
     ],
     clients: ["Estudio Creativo MX", "Casa Productora", "Clínica del Valle", "Agencia Talento"],
     services: [
-      { id: "val", name: "Valoración gratuita", duration: 30, price: "Gratis", icon: "check" },
-      { id: "lim", name: "Limpieza y revisión", duration: 45, price: "Desde $800", icon: "sparkle" },
-      { id: "blq", name: "Blanqueamiento", duration: 60, price: "Desde $3,500", icon: "sparkle" },
-      { id: "urg", name: "Urgencia dental", duration: 30, price: "Valoración $500", icon: "alert" }
+      { id: "lim", name: "Limpieza y revisión", duration: 60, price: "Desde $800", icon: "sparkle" },
+      { id: "blq", name: "Blanqueamiento", duration: 60, price: "Desde $3,500", icon: "sun" },
+      { id: "imp", name: "Implantes", duration: 60, price: "Desde $1,200", icon: "tooth" },
+      { id: "cir", name: "Cirugía", duration: 60, price: "Desde $1,500", icon: "cross" }
     ],
-    schedule: { 1: [9, 19], 2: [9, 19], 3: [9, 19], 4: [9, 19], 5: [9, 19], 6: [9, 14] }, slot: 30, lead: 2, tz: "America/Mexico_City"
+    /* Horario: cada día puede tener varios bloques [abre, cierra] (aquí mañana y tarde, con pausa para comer).
+       Un solo bloque también vale: 6: [9, 14].  Un cliente por hora: slot = duración = 60 min. */
+    schedule: { 1: [[9, 14], [16, 18]], 2: [[9, 14], [16, 18]], 3: [[9, 14], [16, 18]], 4: [[9, 14], [16, 18]], 5: [[9, 14], [16, 18]], 6: [[9, 14]] }, slot: 60, lead: 2, tz: "America/Mexico_City"
   },
 
   abogada: {
@@ -79,7 +81,7 @@ window.PROFILES = {
       { id: "cont", name: "Revisión de contrato", duration: 60, price: "Desde $2,500", icon: "file" },
       { id: "emp", name: "Constituir mi empresa", duration: 60, price: "Cotización", icon: "building" }
     ],
-    schedule: { 1: [10, 18], 2: [10, 18], 3: [10, 18], 4: [10, 18], 5: [10, 18] }, slot: 30, lead: 4, tz: "America/Mexico_City"
+    schedule: { 1: [[10, 14], [15, 18]], 2: [[10, 14], [15, 18]], 3: [[10, 14], [15, 18]], 4: [[10, 14], [15, 18]], 5: [[10, 14], [15, 18]] }, slot: 30, lead: 4, tz: "America/Mexico_City"
   },
 
   disenador: {
@@ -115,7 +117,7 @@ window.PROFILES = {
       { id: "marca", name: "Identidad de marca", duration: 60, price: "Desde $18,000", icon: "sparkle" },
       { id: "web", name: "Sitio web", duration: 60, price: "Desde $25,000", icon: "globe" }
     ],
-    schedule: { 1: [9, 17], 2: [9, 17], 3: [9, 17], 4: [9, 17], 5: [9, 17] }, slot: 30, lead: 4, tz: "America/Mexico_City"
+    schedule: { 1: [[9, 13], [14, 17]], 2: [[9, 13], [14, 17]], 3: [[9, 13], [14, 17]], 4: [[9, 13], [14, 17]], 5: [[9, 13], [14, 17]] }, slot: 30, lead: 4, tz: "America/Mexico_City"
   }
 };
 

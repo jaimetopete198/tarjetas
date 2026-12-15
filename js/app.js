@@ -1,6 +1,7 @@
 /* ============================================================
    TARJETA DIGITAL · lógica
-   Ruta:  #/<perfil>  ·  #/<perfil>/cv  ·  #/<perfil>/cita  ·  #/<perfil>/contacto
+   Ruta:  #/<perfil> (Perfil: presentación y currículum)  ·  #/<perfil>/cv (baja al currículum)
+          #/<perfil>/cita  ·  #/<perfil>/contacto (Tarjeta)
           #/<perfil>/cuenta (mi usuario: login rápido de clientes)
           #/<perfil>/panel  (agenda del consultorio, con su cuenta)
    Agenda: con window.TARJETAS.cloud la agenda es compartida (Supabase).
@@ -15,8 +16,10 @@
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var ic = function (n, c) { return '<svg class="i ' + (c || "") + '" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; };
 
-  var TABS = [["inicio", "Presentación", "user"], ["cv", "Currículum", "briefcase"], ["cita", "Cita", "calendar"], ["contacto", "Tarjeta", "id"]];
-  var p = null, tab = "inicio", cvSel = "hago", stSel = "contacto";
+  /* pestañas flotantes abajo: Perfil (presentación + currículum), Nueva Cita, Tarjeta */
+  var TABS = [["perfil", "Perfil"], ["cita", "Nueva Cita"], ["contacto", "Tarjeta"]];
+  var ALIAS = { inicio: "perfil", cv: "perfil" }; /* direcciones anteriores */
+  var p = null, tab = "perfil", cvSel = "hago", stSel = "contacto";
   var B = {}; /* estado de la cita en curso */
 
   /* ---------- utilidades ---------- */
@@ -74,7 +77,6 @@
   function drawAcct() {
     var a = acct(), b = $("#acct"); if (!b) return;
     b.classList.toggle("on", !!a); b.setAttribute("aria-label", a ? "Mi usuario: " + a.usuario : "Crear usuario o entrar");
-    var m = $("#menuAcct"); if (m) m.innerHTML = ic("user") + "<span>Mi usuario</span>" + (a ? "<small>" + esc(a.usuario) + "</small>" : "");
   }
   function acctForm(a, note) { return { name: a.nombre + " " + a.apellido, phone: fmtCel(a.celular), email: a.correo, usuario: a.usuario, note: note || "" }; }
   function acctFrom(r, token) { return { usuario: r.usuario, nombre: r.nombre, apellido: r.apellido, celular: r.celular, correo: r.correo, token: token, cloud: true, nuevo: r.nuevo, citas: r.citas || [] }; }
@@ -125,23 +127,18 @@
     return registerAcct({ nombre: a.nombre, apellido: a.apellido, celular: a.celular, correo: a.correo }).then(function (n) { applyAcct(n); return acct(); }, function () { return a; });
   }
   function doLogout() { var m = mine(); if (m && m.cloud) saveMine(null); saveAcct(null); renderBook(); }
-  function setMenu(on) {
-    document.body.classList.toggle("menu-open", !!on);
-    var b = $("#burger"), m = $("#menu"); if (b) { b.setAttribute("aria-expanded", !!on); b.setAttribute("aria-label", on ? "Cerrar menú" : "Menú"); } if (m) m.setAttribute("aria-hidden", !on);
-  }
 
   /* ---------- montar perfil ---------- */
   function mount(slug) {
-    p = P[slug]; tab = "inicio"; cvSel = "hago"; stSel = "contacto"; B = { step: 1 };
+    p = P[slug]; tab = "perfil"; cvSel = "hago"; stSel = "contacto"; B = { step: 1 };
     document.documentElement.style.setProperty("--ac", p.accent || "#82786D");
     document.title = p.name + " · " + p.role;
     var ini = inits(p);
     $("#logo").innerHTML = p.logo ? '<img src="' + esc(p.logo) + '" alt="' + esc(p.company || p.name) + '">' : '<span class="wm">' + esc(p.company || p.name) + "</span>";
     $("#favicon").href = p.favicon || ("data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="' + (p.accent || "#82786D") + '"/><text x="16" y="21" font-family="Inter,Arial" font-weight="700" font-size="13" text-anchor="middle" fill="#fff">' + esc(ini) + "</text></svg>"));
-    $("#tabs").innerHTML = TABS.map(function (t) { return '<button type="button" role="tab" data-tab="' + t[0] + '" aria-selected="false">' + ic(t[2]) + "<span>" + t[1] + "</span></button>"; }).join("");
-    $("#menu").innerHTML = TABS.map(function (t) { return '<button type="button" data-tab="' + t[0] + '">' + ic(t[2]) + "<span>" + t[1] + "</span></button>"; }).join("") + '<button type="button" id="menuAcct" data-tab="cuenta"></button>';
-    drawAcct(); setMenu(false);
-    $("#p-inicio").innerHTML = inicioHTML();
+    $("#tabs").innerHTML = TABS.map(function (t) { return '<button type="button" role="tab" data-tab="' + t[0] + '" data-t="' + esc(t[1]) + '" aria-selected="false">' + esc(t[1]) + "</button>"; }).join("");
+    drawAcct();
+    $("#p-perfil").innerHTML = '<div class="pf-hero">' + inicioHTML() + '</div><div class="pf-cv" id="pfCv"></div>';
     renderCV(); renderBook(); renderContact(); renderCuenta();
   }
 
@@ -160,7 +157,8 @@
       '<div class="eyebrow mono rv" style="--d:0">' + esc(p.role) + (p.city ? " · " + esc(p.city) : "") + "</div>" +
       '<h1 class="giant rv" style="--d:1"><span>' + esc(nm[0]) + "</span>" + (nm[1] ? '<span class="l2">' + esc(nm[1]) + "</span>" : "") + "</h1>" +
       '<p class="lead rv" style="--d:2">' + esc(p.tagline) + "</p>" +
-      '<div class="acts rv" style="--d:3">' + acts + "</div></div>" +
+      '<div class="acts rv" style="--d:3">' + acts + "</div>" +
+      '<button class="more mono rv" style="--d:4" type="button" data-go="cv">Currículum ' + ic("arrow") + "</button></div>" +
       '<div class="vis rv" style="--d:2" id="vis"><div class="halo"></div><div class="disc" data-z="10"></div>' +
       '<div class="avatar" data-z="5">' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="' + esc(p.name) + '">' : "<b>" + esc(inits(p)) + "</b>") + "</div>" +
       (p.company ? '<div class="tagco" data-z="16">' + esc(p.company) + "</div>" : "") + chips + "</div></div>" + demo;
@@ -170,7 +168,7 @@
   var CV = [["hago", "Qué hago"], ["estudios", "Dónde estudié"], ["trabajos", "Trabajos"], ["empresas", "Empresas"]];
   function renderCV() {
     var idx = CV.map(function (c, i) { return '<li><button type="button" role="tab" data-cv="' + c[0] + '" aria-selected="' + (c[0] === cvSel) + '"><span class="n">0' + (i + 1) + "</span>" + c[1] + "</button></li>"; }).join("");
-    $("#p-cv").innerHTML = '<div class="cv"><div class="rv" style="--d:0"><div class="eyebrow mono">Currículum · ' + esc(p.specialty || p.role) + '</div><ul class="idx" role="tablist" aria-label="Currículum">' + idx + '</ul></div><div class="cv-body glass rv" style="--d:2" id="cvBody">' + cvBody() + "</div></div>";
+    $("#pfCv").innerHTML = '<div class="cv"><div class="rv" style="--d:0"><ul class="idx" role="tablist" aria-label="Currículum">' + idx + '</ul></div><div class="cv-body glass rv" style="--d:2" id="cvBody">' + cvBody() + "</div></div>";
   }
   function cvBody() {
     if (cvSel === "hago") return '<p class="big">' + esc(p.does) + '</p><div class="tags">' + (p.skills || []).map(function (s) { return "<span>" + esc(s) + "</span>"; }).join("") + "</div>";
@@ -193,18 +191,65 @@
 
   /* días y horarios, todo en la zona del consultorio */
   function dayObj(i) { var t = T.parts(Date.now(), tz()), a = T.addDays(t.y, t.m, t.d, i); return { y: a.y, m: a.m, d: a.d, wd: a.wd, k: T.key(a.y, a.m, a.d) }; }
-  function slotsFor(day, dur) {
-    var r = (p.schedule || {})[day.wd]; if (!r) return [];
-    var step = p.slot || 30, min = Date.now() + (p.lead || 2) * 3600e3, out = [], m = mine(), own = (B.editing && m) ? m.code : null, busy = B.busy || [];
-    for (var t = r[0] * 60; t + dur <= r[1] * 60; t += step) {
+  /* un día puede tener varios bloques de atención [abre, cierra]: mañana y tarde con pausa para comer */
+  function blocksOf(wd) { var r = (p.schedule || {})[wd]; return !r ? [] : (Array.isArray(r[0]) ? r : [r]); }
+  function slotCtx() { var m = mine(); return { step: p.slot || 30, min: Date.now() + (p.lead || 2) * 3600e3, own: (B.editing && m) ? m.code : null, busy: B.busy || [] }; }
+  function slotsIn(day, dur, r, c) {
+    var out = [];
+    for (var t = r[0] * 60; t + dur <= r[1] * 60; t += c.step) {
       var s = T.zoned(day.y, day.m, day.d, Math.floor(t / 60), t % 60, tz()), e = s + dur * 60000;
-      if (s < min) continue;
-      if (busy.some(function (b) { return b.s < e && b.e > s && (!own || b.code !== own); })) continue;
+      if (s < c.min) continue;
+      if (c.busy.some(function (b) { return b.s < e && b.e > s && (!c.own || b.code !== c.own); })) continue;
       out.push(s);
     }
     return out;
   }
-  function availDays(dur) { var out = []; for (var i = 0; i < (p.ahead || 28) && out.length < 14; i++) { var d = dayObj(i); if (slotsFor(d, dur).length) out.push(d); } return out; }
+  function slotsFor(day, dur, c) { c = c || slotCtx(); return blocksOf(day.wd).reduce(function (a, r) { return a.concat(slotsIn(day, dur, r, c)); }, []); }
+  /* las horas libres del día separadas en Mañana y Tarde: cada bloque que abre antes de las 12 es mañana, el resto tarde */
+  function slotGroups(day, dur) {
+    var c = slotCtx(), g = [];
+    blocksOf(day.wd).forEach(function (r) {
+      var sl = slotsIn(day, dur, r, c), nm = r[0] < 12 ? "Mañana" : "Tarde", last = g[g.length - 1];
+      if (!sl.length) return;
+      if (last && last.name === nm) last.slots = last.slots.concat(sl); else g.push({ name: nm, slots: sl });
+    });
+    return g;
+  }
+  function availDays(dur) { var out = [], c = slotCtx(); for (var i = 0; i < (p.ahead || 28) && out.length < 60; i++) { var d = dayObj(i); if (slotsFor(d, dur, c).length) out.push(d); } return out; }
+  function dayFromKey(k) { var q = k.split("-"), a = T.addDays(+q[0], +q[1], +q[2], 0); return { y: a.y, m: a.m, d: a.d, wd: a.wd, k: k }; }
+  function monthOf(d) { return cap(T.dayText(d.y, d.m, d.d, { month: "long", year: "numeric" })); }
+  function timesHTML(day, dur) {
+    return slotGroups(day, dur).map(function (g) {
+      return '<div class="tgrp"><h4 class="tcap">' + g.name + '</h4><div class="times">' + g.slots.map(function (ms) { return '<button type="button" class="time" data-act="time" data-v="' + ms + '" aria-pressed="' + (B.when === ms) + '">' + T.hhmm(ms, tz()) + "</button>"; }).join("") + "</div></div>";
+    }).join("");
+  }
+  /* carrusel de días: flechas, deslizar con el dedo y el mes que se ve arriba */
+  var carRaf = 0;
+  function carSync() {
+    var c = $("#days"); if (!c || !c.clientWidth) return;
+    var pv = $("[data-act=dprev]"), nx = $("[data-act=dnext]"), mo = $("#month"), cr = c.getBoundingClientRect();
+    if (pv) pv.disabled = c.scrollLeft < 3;
+    if (nx) nx.disabled = c.scrollLeft + c.clientWidth > c.scrollWidth - 3;
+    var f = $$(".day", c).filter(function (b) { return b.getBoundingClientRect().right - cr.left > 8; })[0];
+    if (mo && f && mo.dataset.m !== f.dataset.m) { mo.dataset.m = f.dataset.m; mo.textContent = f.dataset.m + (mo.dataset.s || ""); }
+  }
+  function carInit() {
+    var c = $("#days"); if (!c || !c.clientWidth) return;
+    var sel = $(".day[aria-pressed=true]", c);
+    if (sel) { var cr = c.getBoundingClientRect(), sr = sel.getBoundingClientRect(), pad = parseFloat(getComputedStyle(c).paddingLeft) || 0; if (sr.right > cr.right - pad || sr.left < cr.left + pad) c.scrollLeft += sr.left - cr.left - pad; }
+    if (!c.dataset.b) { c.dataset.b = "1"; c.addEventListener("scroll", function () { if (!carRaf) carRaf = requestAnimationFrame(function () { carRaf = 0; carSync(); }); }, { passive: true }); }
+    carSync();
+  }
+  function carMove(dir) {
+    var c = $("#days"), t = c ? $$(".day", c) : []; if (t.length < 2) return;
+    var w = t[1].getBoundingClientRect().left - t[0].getBoundingClientRect().left, n = Math.max(1, Math.floor(c.clientWidth / w));
+    c.scrollBy({ left: dir * n * w, behavior: "smooth" });
+  }
+  /* urgencias: aviso discreto al pie del paso 1; lleva a WhatsApp, a la llamada o, sin datos, a la pestaña Tarjeta */
+  function urgHTML() {
+    var wa = waLink("Hola " + firstName() + ", tengo una urgencia dental."), href = wa || (p.phone ? telHref(p.phone) : "");
+    return '<p class="urg">Urgencia dental: ' + (href ? '<a href="' + esc(href) + '"' + (wa ? ' target="_blank" rel="noopener"' : "") + ">contáctanos</a>" : '<button type="button" data-go="contacto">contáctanos</button>') + "</p>";
+  }
   /* horas ocupadas (agenda compartida); devuelve false mientras carga */
   function ensureBusy() {
     if (!CLOUD || B.offline) return true;
@@ -230,49 +275,53 @@
     var m = mine(), view = (m && !B.editing) ? "mine" : "flow", left, body;
     if (view === "mine") {
       var dead = m.estado === "cancelada";
-      left = '<div class="rv" style="--d:0"><div class="eyebrow mono">Cita · ' + esc(p.company || p.name) + '</div><h2 class="h2">' + (dead ? "Cita<br><em>cancelada.</em>" : "Tu<br><em>cita.</em>") + '</h2>' + (dead ? "" : '<p class="note">Código <b>' + esc(m.code) + "</b>. La puedes mover o cancelar cuando quieras.</p>") + "</div>";
+      left = '<div class="rv" style="--d:0"><h2 class="h2">' + (dead ? "Cita<br><em>cancelada.</em>" : "Tu<br><em>cita.</em>") + '</h2>' + (dead ? "" : '<p class="note">Código <b>' + esc(m.code) + "</b>. La puedes mover o cancelar cuando quieras.</p>") + "</div>";
       body = mineHTML(m);
     } else {
       var st = STEPS.map(function (s, i) {
         var n = i + 1, cls = B.step === n ? "on" : (n < B.step ? "done" : ""), can = n < B.step;
         return '<li class="' + cls + '"><button type="button" data-act="step" data-v="' + n + '"' + (can ? "" : " disabled") + '><span class="n">' + (n < B.step ? ic("check") : n) + '</span><span class="lbl">' + s + "<small>" + stepSummary(n) + "</small></span></button></li>";
       }).join("");
-      left = '<div class="rv" style="--d:0"><div class="eyebrow mono">Cita · 4 pasos</div><h2 class="h2">Agenda<br><em>tu cita.</em></h2><ol class="stepper">' + st + "</ol></div>";
+      left = '<div class="rv" style="--d:0"><h2 class="h2">Agenda<br><em>tu cita.</em></h2><ol class="stepper">' + st + "</ol></div>";
       body = stepHTML();
     }
     $("#p-cita").innerHTML = '<div class="book">' + left + '<div class="book-r glass rv" style="--d:2" id="bookBody">' + body + "</div></div>";
+    carInit();
   }
-  function head(n, t) { return '<div class="bh"><span class="mono">Paso ' + n + " de 4</span><h3>" + t + "</h3></div>"; }
+  function head(t) { return '<div class="bh"><h3>' + t + "</h3></div>"; }
   function back() { return '<button class="btn" type="button" data-act="back">' + ic("back") + " Atrás</button>"; }
   function stepHTML() {
     var s = B.step, html = "";
+    if (s > 1 && !svc()) s = B.step = 1; /* el servicio guardado ya no existe: vuelve a elegir */
     if (s === 1) {
-      html = head(1, "¿Qué necesitas?") + (p.services || []).map(function (x) {
+      html = head("¿Qué necesitas?") + (p.services || []).map(function (x) {
         return '<button type="button" class="opt" data-act="svc" data-v="' + esc(x.id) + '" aria-pressed="' + (B.svc === x.id) + '"><span class="oi">' + ic(x.icon || "check") + "</span><span><b>" + esc(x.name) + "</b><small>" + x.duration + ' min</small></span><span class="pr">' + esc(x.price || "") + "</span></button>";
-      }).join("");
+      }).join("") + urgHTML();
     } else if (s === 2) {
-      if (!ensureBusy()) return head(2, "¿Cuándo te viene bien?") + '<p class="dim loading">Buscando horarios…</p><div class="bf">' + back() + "</div>";
+      if (!ensureBusy()) return head("¿Cuándo te viene bien?") + '<p class="dim loading">Buscando horarios…</p><div class="bf">' + back() + "</div>";
       var dur = svc().duration, days = availDays(dur);
-      if (!days.length) html = head(2, "¿Cuándo te viene bien?") + '<p class="dim">Por ahora no hay horarios abiertos. Escríbeme y lo resolvemos.</p><div class="bf">' + back() + "</div>";
+      if (!days.length) html = head("¿Cuándo te viene bien?") + '<p class="dim">Por ahora no hay horarios abiertos. Escríbeme y lo resolvemos.</p><div class="bf">' + back() + "</div>";
       else {
         if (!B.dayKey || !days.some(function (d) { return d.k === B.dayKey; })) B.dayKey = days[0].k;
-        var day = days.filter(function (d) { return d.k === B.dayKey; })[0], sl = slotsFor(day, dur);
-        html = head(2, "¿Cuándo te viene bien?") + '<span class="month">' + cap(T.dayText(day.y, day.m, day.d, { month: "long", year: "numeric" })) + (city() ? " · hora de " + esc(city()) : "") + "</span>" +
-          '<div class="days">' + days.map(function (d) { return '<button type="button" class="day" data-act="day" data-v="' + d.k + '" aria-pressed="' + (d.k === B.dayKey) + '"><small>' + T.dayText(d.y, d.m, d.d, { weekday: "short" }).replace(".", "") + "</small><b>" + d.d + "</b></button>"; }).join("") + "</div>" +
-          '<div class="times">' + sl.map(function (ms) { return '<button type="button" class="time" data-act="time" data-v="' + ms + '" aria-pressed="' + (B.when === ms) + '">' + T.hhmm(ms, tz()) + "</button>"; }).join("") + "</div>" +
+        var day = days.filter(function (d) { return d.k === B.dayKey; })[0], sfx = city() ? " · hora de " + city() : "";
+        html = head("¿Cuándo te viene bien?") + '<span class="month" id="month" data-m="' + esc(monthOf(days[0])) + '" data-s="' + esc(sfx) + '">' + esc(monthOf(days[0]) + sfx) + "</span>" +
+          '<div class="dcar"><button type="button" class="dnav prev" data-act="dprev" aria-label="Días anteriores" disabled>' + ic("chev") + "</button>" +
+          '<div class="days" id="days" role="group" aria-label="Días disponibles">' + days.map(function (d) { return '<button type="button" class="day" data-act="day" data-v="' + d.k + '" data-m="' + esc(monthOf(d)) + '" aria-pressed="' + (d.k === B.dayKey) + '"><small>' + T.dayText(d.y, d.m, d.d, { weekday: "short" }).replace(".", "") + "</small><b>" + d.d + "</b></button>"; }).join("") + "</div>" +
+          '<button type="button" class="dnav next" data-act="dnext" aria-label="Más días">' + ic("chev") + "</button></div>" +
+          '<div class="tbox" id="tbox">' + timesHTML(day, dur) + "</div>" +
           (B.offline ? '<p class="dim" style="font-size:13px;margin-top:12px">Sin conexión con la agenda: tu solicitud se enviará por mensaje.</p>' : "") +
           '<div class="bf">' + back() + '<button class="btn main" type="button" data-act="next"' + (B.when ? "" : " disabled") + ">Continuar " + ic("arrow") + "</button></div>";
       }
     } else if (s === 3) {
       var ac = acct(), f = B.form || {};
       if (ac) {
-        html = head(3, "¿Eres tú?") + '<div class="acard"><span class="av">' + esc((ac.nombre[0] || "") + (ac.apellido[0] || "")).toUpperCase() + '</span><div><span class="mono">Tu usuario</span><b>' + esc(ac.usuario) + "</b><small>" + esc(ac.nombre + " " + ac.apellido) + " · " + esc(fmtCel(ac.celular)) + '</small></div><button class="link" type="button" data-act="notme">No soy yo</button></div>' +
+        html = head("¿Eres tú?") + '<div class="acard"><span class="av">' + esc((ac.nombre[0] || "") + (ac.apellido[0] || "")).toUpperCase() + '</span><div><span class="mono">Tu usuario</span><b>' + esc(ac.usuario) + "</b><small>" + esc(ac.nombre + " " + ac.apellido) + " · " + esc(fmtCel(ac.celular)) + '</small></div><button class="link" type="button" data-act="notme">No soy yo</button></div>' +
           '<form id="cform" novalidate><label class="fld"><span class="mono">Algo que deba saber (opcional)</span><textarea name="note" rows="2" placeholder="Motivo, dudas, preferencias…">' + esc(f.note || "") + "</textarea></label>" +
           '<div class="err" id="err" role="alert"></div><div class="bf">' + back() + '<button class="btn main" type="submit">Continuar ' + ic("arrow") + "</button></div></form>";
       } else html = B.login ? loginFormHTML("book", B.loginData) : accFormHTML("book", B.draft || {});
     } else {
       var v = svc(), f2 = B.form, old = mine(), lock = B.editing && old && old.cloud; /* al mover una cita de la nube solo cambia la hora */
-      html = head(4, "Revisa y confirma") + '<dl class="sum">' +
+      html = head("Revisa y confirma") + '<dl class="sum">' +
         '<div><dt class="mono">Servicio</dt><dd>' + esc(v.name) + ' <span class="dim">· ' + v.duration + " min · " + esc(v.price || "") + "</span></dd>" + (lock ? "" : '<button class="ch link" type="button" data-act="step" data-v="1">Cambiar</button>') + "</div>" +
         '<div><dt class="mono">Cuándo</dt><dd>' + T.longDay(B.when, tz()) + " · " + T.hhmm(B.when, tz()) + '</dd><button class="ch link" type="button" data-act="step" data-v="2">Cambiar</button></div>' +
         '<div><dt class="mono">Nombre</dt><dd>' + esc(f2.name) + "</dd>" + (lock ? "" : '<button class="ch link" type="button" data-act="step" data-v="3">Cambiar</button>') + "</div>" +
@@ -323,7 +372,7 @@
   /* ---------- formularios de la cuenta (paso 3 de la cita y página "Mi usuario") ---------- */
   function accFormHTML(ctx, f) {
     var book = ctx === "book";
-    return '<form id="aform" data-ctx="' + ctx + '" novalidate autocomplete="on">' + (book ? head(3, "Crea tu usuario") : "") +
+    return '<form id="aform" data-ctx="' + ctx + '" novalidate autocomplete="on">' + (book ? head("Crea tu usuario") : "") +
       '<div class="two k2"><label class="fld"><span class="mono">Nombre</span><input name="nombre" autocomplete="given-name" value="' + esc(f.nombre || "") + '" placeholder="Ana"></label>' +
       '<label class="fld"><span class="mono">Apellido</span><input name="apellido" autocomplete="family-name" value="' + esc(f.apellido || "") + '" placeholder="Pérez"></label></div>' +
       '<div class="two"><label class="fld"><span class="mono">Celular</span><input name="celular" type="tel" autocomplete="tel" inputmode="tel" value="' + esc(f.celular || "") + '" placeholder="33 0000 0000"></label>' +
@@ -336,7 +385,7 @@
   function prevHTML(f) { var u = userBase((f && f.nombre) || "", (f && f.apellido) || ""); return u.length >= 4 ? "Tu usuario será: <b>" + esc(u) + "</b>" : "Tu usuario se arma solo con tu nombre y las 2 primeras letras de tu apellido."; }
   function loginFormHTML(ctx, f) {
     f = f || {}; var book = ctx === "book";
-    return '<form id="lform" data-ctx="' + ctx + '" novalidate autocomplete="on">' + (book ? head(3, "Entra con tu usuario") : "") +
+    return '<form id="lform" data-ctx="' + ctx + '" novalidate autocomplete="on">' + (book ? head("Entra con tu usuario") : "") +
       '<label class="fld"><span class="mono">Usuario</span><input name="usuario" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(f.usuario || "") + '" placeholder="anape"></label>' +
       '<label class="fld"><span class="mono">Celular</span><input name="celular" type="tel" autocomplete="tel" inputmode="tel" placeholder="33 0000 0000"></label>' +
       '<p class="hint">¿No recuerdas tu usuario? Créalo otra vez con tus mismos datos y te devolvemos el tuyo.</p><div class="err" id="aerr" role="alert">' + esc(f.err || "") + "</div>" +
@@ -348,13 +397,13 @@
     var a = acct(), left, body, el = $("#p-cuenta"); if (!el) return;
     if (a) {
       var m = mine();
-      left = '<div class="rv" style="--d:0"><div class="eyebrow mono">Mi usuario · ' + esc(p.company || p.name) + '</div><h2 class="h2">Hola,<br><em>' + esc(a.nombre.split(" ")[0]) + '.</em></h2><p class="note">Con tu usuario agendas más rápido y ves tu cita desde cualquier teléfono.</p></div>';
+      left = '<div class="rv" style="--d:0"><h2 class="h2">Hola,<br><em>' + esc(a.nombre.split(" ")[0]) + '.</em></h2><p class="note">Con tu usuario agendas más rápido y ves tu cita desde cualquier teléfono.</p></div>';
       body = '<span class="mono">Tu usuario</span><b class="uname">' + esc(a.usuario) + "</b>" +
         '<dl class="sum"><div><dt class="mono">Nombre</dt><dd>' + esc(a.nombre + " " + a.apellido) + '</dd></div><div><dt class="mono">Celular</dt><dd>' + esc(fmtCel(a.celular)) + '</dd></div><div><dt class="mono">Correo</dt><dd>' + esc(a.correo) + "</dd></div></dl>" +
         '<div class="send"><button class="btn main" type="button" data-go="cita">' + ic("calendar") + (m ? " Ver mi cita" : " Agendar cita") + '</button></div><div class="sw"><button class="link danger" type="button" data-act="logout">Cerrar sesión</button></div>' +
         (a.cloud || !CLOUD ? "" : '<p class="dim" style="font-size:13px;margin-top:14px">Se creó sin conexión: queda guardado en este teléfono y se sube a la agenda con tu próxima cita.</p>');
     } else {
-      left = '<div class="rv" style="--d:0"><div class="eyebrow mono">Mi usuario · ' + esc(p.company || p.name) + '</div><h2 class="h2">Entra<br><em>en un minuto.</em></h2><p class="note">Nombre, apellido, celular y correo. Tu usuario se arma solo.</p></div>';
+      left = '<div class="rv" style="--d:0"><h2 class="h2">Entra<br><em>en un minuto.</em></h2><p class="note">Nombre, apellido, celular y correo. Tu usuario se arma solo.</p></div>';
       body = (CLOUD ? '<div class="stabs" role="tablist"><button type="button" role="tab" data-ac="nuevo" aria-selected="' + (AC === "nuevo") + '">Soy nuevo</button><button type="button" role="tab" data-ac="entrar" aria-selected="' + (AC === "entrar") + '">Ya tengo usuario</button></div>' : "") + ((CLOUD && AC === "entrar") ? loginFormHTML("cuenta") : accFormHTML("cuenta", {}));
     }
     el.innerHTML = '<div class="book">' + left + '<div class="book-r glass rv" style="--d:2" id="acBody">' + body + "</div></div>";
@@ -408,7 +457,14 @@
   }
   function bookAct(a, v) {
     if (a === "svc") { B.svc = v; B.when = null; B.step = 2; bookSwap(); }
-    else if (a === "day") { B.dayKey = v; if (B.when && T.dayKey(B.when, tz()) !== v) B.when = null; renderBook(); }
+    else if (a === "day") {
+      B.dayKey = v; if (B.when && T.dayKey(B.when, tz()) !== v) B.when = null;
+      $$("#days .day").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.v === v); });
+      var tb = $("#tbox"), nx = $("[data-act=next]");
+      if (tb) { tb.innerHTML = timesHTML(dayFromKey(v), svc().duration); tb.classList.remove("swap"); void tb.offsetWidth; tb.classList.add("swap"); }
+      if (nx) nx.disabled = !B.when;
+    }
+    else if (a === "dprev" || a === "dnext") carMove(a === "dnext" ? 1 : -1);
     else if (a === "time") {
       B.when = +v; $$(".time").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.v === v); });
       var old = mine(), lock = B.editing && old && old.cloud;
@@ -421,7 +477,7 @@
     else if (a === "haveuser") { B.login = true; B.loginData = null; bookSwap(); }
     else if (a === "newuser") { B.login = false; bookSwap(); }
     else if (a === "notme") { doLogout(); B.login = false; B.draft = null; bookSwap(); }
-    else if (a === "resched") { var m = mine(), ac = acct(); B = { step: 2, editing: true, svc: m.svcId, form: ac ? acctForm(ac, m.note) : { name: m.name, phone: m.phone, email: m.email, usuario: m.usuario || "", note: m.note } }; bookSwap(); }
+    else if (a === "resched") { var m = mine(), ac = acct(); B = { step: (p.services || []).some(function (x) { return x.id === m.svcId; }) ? 2 : 1, editing: true, svc: m.svcId, form: ac ? acctForm(ac, m.note) : { name: m.name, phone: m.phone, email: m.email, usuario: m.usuario || "", note: m.note } }; bookSwap(); }
     else if (a === "cancel") { B.confirmCancel = true; renderBook(); }
     else if (a === "cancel-no") { B.confirmCancel = false; renderBook(); }
     else if (a === "cancel-yes") {
@@ -433,7 +489,7 @@
     else if (a === "ics") { download("cita-" + mine().code + ".ics", ics(mine()), "text/calendar;charset=utf-8"); toast("Evento descargado"); }
   }
   function renderBookCancelled(o) {
-    $("#p-cita").innerHTML = '<div class="book"><div><div class="eyebrow mono">Cita · ' + esc(p.company || p.name) + '</div><h2 class="h2">Hasta<br><em>pronto.</em></h2></div><div class="book-r glass swap" id="bookBody">' + mineHTML(o) + "</div></div>";
+    $("#p-cita").innerHTML = '<div class="book"><div><h2 class="h2">Hasta<br><em>pronto.</em></h2></div><div class="book-r glass swap" id="bookBody">' + mineHTML(o) + "</div></div>";
   }
 
   /* ---------- 4 · tarjeta ---------- */
@@ -467,25 +523,30 @@
 
   /* ---------- navegación ---------- */
   function show(t, scroll) {
-    tab = t; setMenu(false);
+    tab = t;
     $$(".panel").forEach(function (el) { el.classList.toggle("on", el.dataset.panel === t); });
     $$("#tabs button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === t); });
-    $$("#menu button").forEach(function (b) { b.setAttribute("aria-current", b.dataset.tab === t); });
     var ab = $("#acct"); if (ab) ab.classList.toggle("cur", t === "cuenta");
     if (t === "cuenta") renderCuenta();
-    if (t === "cita") syncMine();
+    if (t === "cita") { syncMine(); carInit(); }
     if (t === "panel" && window.Panel) window.Panel.mount($("#p-panel"), p, { esc: esc, ic: ic, toast: toast, digits: digits, firstName: firstName, fmtCel: fmtCel });
     else if (window.Panel) window.Panel.leave();
     if (scroll !== false) window.scrollTo(0, 0);
     fit();
   }
-  function go(t) { var h = "#/" + p.slug + (t === "inicio" ? "" : "/" + t); if (location.hash === h) show(t); else location.hash = h; }
+  function toCv() { var c = $("#pfCv"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  function go(t) {
+    var h = "#/" + p.slug + (t === "perfil" ? "" : "/" + t);
+    if (location.hash === h) { show(ALIAS[t] || t); if (t === "cv") toCv(); } else location.hash = h;
+  }
   function route() {
     var seg = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean), slug = seg[0];
     if (CFG.only && P[CFG.only]) slug = CFG.only; else if (!P[slug]) slug = CFG.default && P[CFG.default] ? CFG.default : Object.keys(P)[0];
-    var t = (seg[1] === "panel" || seg[1] === "cuenta") ? seg[1] : (TABS.some(function (x) { return x[0] === seg[1]; }) ? seg[1] : "inicio");
+    var raw = seg[1], t = ALIAS[raw] || raw;
+    if (t !== "panel" && t !== "cuenta" && !TABS.some(function (x) { return x[0] === t; })) t = "perfil";
     if (!p || p.slug !== slug) mount(slug);
     show(t);
+    if (raw === "cv") toCv();
   }
   /* titular gigante: el tamaño más grande que cabe */
   function fit() {
@@ -508,7 +569,6 @@
     if (el.dataset.st) { stSel = el.dataset.st; $$("[data-st]").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.st === stSel); }); var sb = $("#stBody"); sb.innerHTML = stBody(); sb.classList.remove("swap"); void sb.offsetWidth; sb.classList.add("swap"); return; }
     var a = el.dataset.act; if (!a) return;
     if (a === "save") saveContact();
-    else if (a === "menu") setMenu(!document.body.classList.contains("menu-open"));
     else if (a === "logout") { doLogout(); B = { step: 1 }; renderCuenta(); toast("Sesión cerrada"); }
     else if (a === "share") share();
     else if (a === "flip") $("#card").classList.toggle("flip");
@@ -517,8 +577,7 @@
   });
   document.addEventListener("keydown", function (e) {
     if (e.target.matches && e.target.matches("[data-copy]") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); copy(e.target.dataset.copy); return; }
-    if (e.key === "Escape") setMenu(false);
-    if (e.target.closest && e.target.closest("input,textarea,select")) return;
+    if (e.target.closest && e.target.closest("input,textarea,select,.dcar")) return;
     var i = TABS.map(function (t) { return t[0]; }).indexOf(tab);
     if (i < 0) return;
     if (e.key === "ArrowRight" && i < TABS.length - 1) go(TABS[i + 1][0]); else if (e.key === "ArrowLeft" && i > 0) go(TABS[i - 1][0]);
@@ -540,13 +599,16 @@
     raf = requestAnimationFrame(function () {
       raf = 0;
       var x = (e.clientX / innerWidth - .5) * 2, y = (e.clientY / innerHeight - .5) * 2;
-      if (tab === "inicio") $$("#p-inicio [data-z]").forEach(function (el) { var z = +el.dataset.z; el.style.translate = (-x * z).toFixed(1) + "px " + (-y * z).toFixed(1) + "px"; });
+      if (tab === "perfil") $$("#p-perfil [data-z]").forEach(function (el) { var z = +el.dataset.z; el.style.translate = (-x * z).toFixed(1) + "px " + (-y * z).toFixed(1) + "px"; });
       if (tab === "contacto") { var cw = $("#card"); if (cw) { cw.style.setProperty("--ry", (x * 9).toFixed(1) + "deg"); cw.style.setProperty("--rx", (-y * 6).toFixed(1) + "deg"); } }
     });
   }, { passive: true });
   window.addEventListener("hashchange", route);
-  var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(fit, 80); if (innerWidth > 960) setMenu(false); });
+  var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { fit(); carSync(); }, 80); });
   window.addEventListener("scroll", function () { var t = $("#top"); if (t) t.classList.toggle("scrolled", window.scrollY > 4); }, { passive: true });
+  var typingT;
+  document.addEventListener("focusin", function (e) { if (e.target.matches && e.target.matches("input,textarea,select")) { clearTimeout(typingT); document.body.classList.add("typing"); } });
+  document.addEventListener("focusout", function () { clearTimeout(typingT); typingT = setTimeout(function () { document.body.classList.remove("typing"); }, 150); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden && tab === "cita") syncMine(); });
 
   route();
