@@ -64,11 +64,11 @@ body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:#fff;
   var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
   function inits(p){ if(p.initials) return p.initials; var t=p.name.replace(/^(dr\.?|dra\.?|lic\.?|ing\.?|arq\.?)\s+/i,"").split(/\s+/); return (t[0]||"")[0]+(t[t.length-1]||"")[0]; }
   function render(){
-    var slug=location.hash.replace(/^#\/?/,"").split("/")[0]; if(!P[slug]) slug=CFG.default&&P[CFG.default]?CFG.default:Object.keys(P)[0];
+    var slug=location.hash.replace(/^#\/?/,"").split("/")[0]; if(CFG.only&&P[CFG.only]) slug=CFG.only; else if(!P[slug]) slug=CFG.default&&P[CFG.default]?CFG.default:Object.keys(P)[0];
     var p=P[slug]; document.documentElement.style.setProperty("--ac",p.accent||"#82786D"); document.title="Tarjeta · "+p.name;
     var base=(CFG.baseUrl||(location.origin&&location.origin!=="null"?location.origin+location.pathname.replace(/tarjeta\.html$/,""):location.href.split("#")[0].replace(/tarjeta\.html$/,""))).replace(/#.*$/,"");
     var url=base+"#/"+p.slug, short=url.replace(/^https?:\/\//,"");
-    document.getElementById("sel").innerHTML=Object.keys(P).map(function(k){return '<a href="#/'+k+'" class="'+(k===slug?"on":"")+'">'+esc(P[k].name)+"</a>"}).join("");
+    document.getElementById("sel").innerHTML=CFG.only?"":Object.keys(P).map(function(k){return '<a href="#/'+k+'" class="'+(k===slug?"on":"")+'">'+esc(P[k].name)+"</a>"}).join("");
     document.getElementById("sheet").innerHTML=
       '<div class="c"><div class="top"><span class="ini">'+esc(inits(p))+'</span><span class="mono">'+esc(p.company||"")+'</span></div><div><div class="nm">'+esc(p.name)+'</div><div class="rl">'+esc(p.role)+'</div><div class="ct">'+esc(p.phone||"")+"<br>"+esc(p.email||"")+'</div></div></div>'+
       '<div class="c b"><div class="qr">'+QR.svg(url,{size:300,quiet:0})+'</div><span class="mono">Escanea y guárdame</span><span class="u">'+esc(short)+'</span></div>';
