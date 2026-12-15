@@ -451,13 +451,6 @@ a.crow:hover,button.crow:hover{background:rgba(255,255,255,.85);transform:transl
   .ico{width:48px;height:48px}
   .lead{font-size:16.5px}
 
-  .cv{grid-template-columns:minmax(0,1fr);gap:20px}
-  .idx{flex-direction:row;overflow-x:auto;gap:8px;scrollbar-width:none;margin:0 calc(var(--pad) * -1);padding:2px var(--pad)}
-  .idx::-webkit-scrollbar{display:none}
-  .idx button{font-size:15.5px;letter-spacing:-.02em;padding:11px 18px;border-radius:999px;background:rgba(246,246,247,.9);color:var(--dim);white-space:nowrap;font-weight:600}
-  .idx button .n{display:none}
-  .idx button[aria-selected="true"]{background:var(--text);color:#fff;transform:none}
-  .cv-body{min-height:0}
   .row{grid-template-columns:62px 1fr;gap:12px}
   .row.work{grid-template-columns:1fr;gap:6px}
   .row .res{text-align:left;max-width:none}
@@ -497,6 +490,14 @@ a.crow:hover,button.crow:hover{background:rgba(255,255,255,.85);transform:transl
   .cardwrap{width:min(100%,460px)}
 }
 @media (max-width:640px){
+  /* currículum: solo en teléfono los títulos grandes con números pasan a pastillas y a una columna */
+  .cv{grid-template-columns:minmax(0,1fr);gap:20px}
+  .idx{flex-direction:row;overflow-x:auto;gap:8px;scrollbar-width:none;margin:0 calc(var(--pad) * -1);padding:2px var(--pad)}
+  .idx::-webkit-scrollbar{display:none}
+  .idx button{font-size:15.5px;letter-spacing:-.02em;padding:11px 18px;border-radius:999px;background:rgba(246,246,247,.9);color:var(--dim);white-space:nowrap;font-weight:600}
+  .idx button .n{display:none}
+  .idx button[aria-selected="true"]{background:var(--text);color:#fff;transform:none}
+  .cv-body{min-height:0}
   .dnav{display:none} /* en el teléfono se desliza con el dedo o se toca el día de al lado */
   .dtrack{gap:6px}
   .day{width:52px;border-radius:18px}
