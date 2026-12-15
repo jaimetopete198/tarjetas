@@ -490,13 +490,14 @@ a.crow:hover,button.crow:hover{background:rgba(255,255,255,.85);transform:transl
   .cardwrap{width:min(100%,460px)}
 }
 @media (max-width:640px){
-  /* currículum: solo en teléfono los títulos grandes con números pasan a pastillas y a una columna */
-  .cv{grid-template-columns:minmax(0,1fr);gap:20px}
-  .idx{flex-direction:row;overflow-x:auto;gap:8px;scrollbar-width:none;margin:0 calc(var(--pad) * -1);padding:2px var(--pad)}
-  .idx::-webkit-scrollbar{display:none}
-  .idx button{font-size:15.5px;letter-spacing:-.02em;padding:11px 18px;border-radius:999px;background:rgba(246,246,247,.9);color:var(--dim);white-space:nowrap;font-weight:600}
-  .idx button[aria-selected="true"]{background:var(--text);color:#fff;transform:none}
+  /* currículum en teléfono: las mismas palabras grandes que en la computadora (sin botones), en una sola columna */
+  .cv{grid-template-columns:minmax(0,1fr);gap:30px}
+  .idx{gap:4px}
+  .idx button{font-size:clamp(34px,10.4vw,46px)}
   .cv-body{min-height:0}
+  /* más aire entre las pantallas y los títulos, y entre los botones de la tarjeta y «¡Contáctanos!» */
+  .pf-cv{padding-top:96px}
+  .ctc{gap:58px}
   .dnav{display:none} /* en el teléfono se desliza con el dedo o se toca el día de al lado */
   .dtrack{gap:6px}
   .day{width:52px;border-radius:18px}
