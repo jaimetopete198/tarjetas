@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tarjeta para imprimir</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* Tarjeta de 9 × 5 cm (frente y reverso). En pantalla se agranda; al imprimir mide lo real. */
+:root{--mm:4px;--ac:#82786D;--ac1:color-mix(in srgb,var(--ac) 9%,#fff);--ac2:color-mix(in srgb,var(--ac) 22%,#fff);--text:#111114;--dim:#6f6f78}
+@page{size:A4;margin:14mm}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;color:var(--text);background:#fff;-webkit-font-smoothing:antialiased;-webkit-print-color-adjust:exact;print-color-adjust:exact;min-height:100vh;padding:clamp(20px,5vw,64px)}
+.bar{max-width:980px;margin:0 auto 36px;display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;justify-content:space-between}
+.bar h1{font-size:clamp(28px,4vw,44px);font-weight:700;letter-spacing:-.06em;line-height:1}
+.bar p{color:var(--dim);font-size:14px;max-width:34em;margin-top:8px;line-height:1.5}
+.btn{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--text);background:var(--text);color:#fff;border-radius:999px;padding:13px 26px;font:600 15px 'Inter',sans-serif;cursor:pointer}
+.sel{display:flex;gap:6px 18px;flex-wrap:wrap;margin-top:14px}
+.sel a{font:11px 'Share Tech Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:#a2a2ab;text-decoration:none}
+.sel a.on,.sel a:hover{color:var(--text)}
+.sheet{max-width:980px;margin:0 auto;display:flex;flex-wrap:wrap;gap:calc(8 * var(--mm));justify-content:center}
+.c{width:calc(90 * var(--mm));height:calc(50 * var(--mm));border-radius:calc(2.2 * var(--mm));position:relative;overflow:hidden;background:linear-gradient(150deg,#fff 34%,var(--ac1));box-shadow:0 calc(8 * var(--mm)) calc(14 * var(--mm)) calc(-8 * var(--mm)) rgba(17,17,20,.5),0 0 0 1px rgba(17,17,20,.08);padding:calc(5 * var(--mm)) calc(6 * var(--mm));display:flex;flex-direction:column;justify-content:space-between}
+.c::before{content:"";position:absolute;width:calc(60 * var(--mm));height:calc(60 * var(--mm));right:calc(-18 * var(--mm));top:calc(-30 * var(--mm));border-radius:50%;background:radial-gradient(circle,var(--ac2),transparent 68%)}
+.c>*{position:relative}
+.top{display:flex;justify-content:space-between;align-items:center}
+.ini{width:calc(7 * var(--mm));height:calc(7 * var(--mm));border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid rgba(17,17,20,.1);font-weight:700;font-size:calc(2.4 * var(--mm))}
+.mono{font:calc(2 * var(--mm)) 'Share Tech Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.nm{font-weight:700;letter-spacing:-.06em;line-height:.95;font-size:calc(7.4 * var(--mm))}
+.rl{font-size:calc(2.8 * var(--mm));color:var(--dim);margin-top:calc(1 * var(--mm))}
+.ct{font:calc(2.1 * var(--mm)) 'Share Tech Mono',monospace;color:var(--dim);line-height:1.7;margin-top:calc(2.4 * var(--mm));letter-spacing:.04em}
+.b{align-items:center;justify-content:center;text-align:center;gap:calc(2 * var(--mm))}
+.qr{background:#fff;border-radius:calc(2 * var(--mm));padding:calc(2 * var(--mm));line-height:0;box-shadow:0 0 0 1px rgba(17,17,20,.06)}
+.qr svg{width:calc(28 * var(--mm));height:calc(28 * var(--mm))}
+.u{font:calc(1.9 * var(--mm)) 'Share Tech Mono',monospace;color:var(--dim);letter-spacing:.04em;overflow-wrap:anywhere;max-width:calc(76 * var(--mm))}
+.tip{max-width:980px;margin:34px auto 0;color:var(--dim);font-size:13.5px;line-height:1.6}
+@media print{
+  :root{--mm:1mm}
+  body{padding:0}
+  .bar,.tip{display:none}
+  .sheet{gap:6mm;justify-content:flex-start}
+  .c{box-shadow:0 0 0 .2mm rgba(17,17,20,.25)}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div>
+    <h1>Tu tarjeta física</h1>
+    <p>Frente y reverso de 9 × 5 cm. El QR abre esta misma tarjeta digital: se guarda tu contacto, se ve tu currículum y se agenda una cita.</p>
+    <div class="sel" id="sel"></div>
+  </div>
+  <button class="btn" onclick="window.print()">Imprimir o guardar PDF</button>
+</div>
+<div class="sheet" id="sheet"></div>
+<p class="tip">Para imprenta: en el cuadro de impresión elige “Guardar como PDF”, escala 100 % y sin márgenes ajustados. Mientras pruebas, el QR apunta a la dirección actual; antes de imprimir, escribe la dirección pública en <b>baseUrl</b> (js/profiles.js) para que el QR no cambie nunca.</p>
+
+<script src="js/profiles.js"></script>
+<script src="js/qr.js"></script>
+<script>
+(function(){
+  var P=window.PROFILES, CFG=window.TARJETAS||{};
+  var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+  function inits(p){ if(p.initials) return p.initials; var t=p.name.replace(/^(dr\.?|dra\.?|lic\.?|ing\.?|arq\.?)\s+/i,"").split(/\s+/); return (t[0]||"")[0]+(t[t.length-1]||"")[0]; }
+  function render(){
+    var slug=location.hash.replace(/^#\/?/,"").split("/")[0]; if(!P[slug]) slug=CFG.default&&P[CFG.default]?CFG.default:Object.keys(P)[0];
+    var p=P[slug]; document.documentElement.style.setProperty("--ac",p.accent||"#82786D"); document.title="Tarjeta · "+p.name;
+    var base=(CFG.baseUrl||(location.origin&&location.origin!=="null"?location.origin+location.pathname.replace(/tarjeta\.html$/,""):location.href.split("#")[0].replace(/tarjeta\.html$/,""))).replace(/#.*$/,"");
+    var url=base+"#/"+p.slug, short=url.replace(/^https?:\/\//,"");
+    document.getElementById("sel").innerHTML=Object.keys(P).map(function(k){return '<a href="#/'+k+'" class="'+(k===slug?"on":"")+'">'+esc(P[k].name)+"</a>"}).join("");
+    document.getElementById("sheet").innerHTML=
+      '<div class="c"><div class="top"><span class="ini">'+esc(inits(p))+'</span><span class="mono">'+esc(p.company||"")+'</span></div><div><div class="nm">'+esc(p.name)+'</div><div class="rl">'+esc(p.role)+'</div><div class="ct">'+esc(p.phone||"")+"<br>"+esc(p.email||"")+'</div></div></div>'+
+      '<div class="c b"><div class="qr">'+QR.svg(url,{size:300,quiet:0})+'</div><span class="mono">Escanea y guárdame</span><span class="u">'+esc(short)+'</span></div>';
+  }
+  window.addEventListener("hashchange",render); render();
+})();
+</script>
+</body>
+</html>

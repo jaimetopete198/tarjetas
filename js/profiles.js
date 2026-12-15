@@ -1,0 +1,129 @@
+/* ============================================================
+   PERFILES · cada tarjeta física (NFC / QR) abre uno de estos.
+   La dirección de la tarjeta es  https://tu-sitio/#/<slug>
+   Para un cliente nuevo: copia un bloque, cambia el slug y los datos.
+   Campos vacíos ("") se ocultan solos (por ejemplo whatsapp).
+   ============================================================ */
+window.PROFILES = {
+
+  martinalexei: {
+    slug: "martinalexei", accent: "#82786D",
+    name: "Dr. Nombre Apellido", initials: "NA",
+    role: "Cirujano dentista", specialty: "Estética y rehabilitación oral",
+    company: "MARTINALEXEI", city: "Guadalajara, Jal.",
+    tagline: "Sonrisas diseñadas a tu medida. Sin dolor y sin sorpresas.",
+    phone: "+52 33 0000 0000", whatsapp: "", email: "contacto@martinalexei.mx",
+    web: "https://jaimetopete198.github.io/martinalexei/",
+    address: "Av. Ejemplo 123, Col. Centro, Guadalajara, Jal.", mapQuery: "Guadalajara, Jalisco",
+    hours: "Lun–Vie 9:00–19:00 · Sáb 9:00–14:00",
+    social: [
+      { k: "instagram", label: "Instagram", handle: "@martinalexei", url: "https://www.instagram.com/martinalexei" },
+      { k: "linkedin", label: "LinkedIn", handle: "Nombre Apellido", url: "https://www.linkedin.com/" },
+      { k: "globe", label: "Sitio web", handle: "martinalexei", url: "https://jaimetopete198.github.io/martinalexei/" }
+    ],
+    business: [["Empresa", "MARTINALEXEI Odontología"], ["Giro", "Salud dental estética"], ["Cédula", "0000000"], ["Dirección", "Av. Ejemplo 123, Guadalajara"], ["Horario", "Lun–Vie 9–19 h · Sáb 9–14 h"]],
+    stats: [["12+", "años"], ["3,500+", "pacientes"], ["4.9", "en Google"]],
+    does: "Diseño sonrisas con tecnología digital: blanqueamiento, carillas, ortodoncia invisible e implantes.",
+    skills: ["Estética dental", "Ortodoncia invisible", "Implantes", "Urgencias"],
+    studies: [
+      { year: "2014", title: "Especialidad en Rehabilitación Oral", school: "Universidad de Guadalajara" },
+      { year: "2012", title: "Cirujano Dentista", school: "Universidad de Guadalajara" },
+      { year: "2018", title: "Certificación en alineadores invisibles", school: "Instituto de Ortodoncia Digital" }
+    ],
+    works: [
+      { title: "Diseño de sonrisa completo", type: "Carillas de porcelana", year: "2026", result: "8 piezas en 2 citas" },
+      { title: "Blanqueamiento profesional", type: "Estética", year: "2026", result: "6 tonos más claro en 1 sesión" },
+      { title: "Rehabilitación con implantes", type: "Cirugía guiada", year: "2025", result: "Resultado natural y duradero" }
+    ],
+    clients: ["Estudio Creativo MX", "Casa Productora", "Clínica del Valle", "Agencia Talento"],
+    services: [
+      { id: "val", name: "Valoración gratuita", duration: 30, price: "Gratis", icon: "check" },
+      { id: "lim", name: "Limpieza y revisión", duration: 45, price: "Desde $800", icon: "sparkle" },
+      { id: "blq", name: "Blanqueamiento", duration: 60, price: "Desde $3,500", icon: "sparkle" },
+      { id: "urg", name: "Urgencia dental", duration: 30, price: "Valoración $500", icon: "alert" }
+    ],
+    schedule: { 1: [9, 19], 2: [9, 19], 3: [9, 19], 4: [9, 19], 5: [9, 19], 6: [9, 14] }, slot: 30, lead: 2
+  },
+
+  abogada: {
+    slug: "abogada", accent: "#1F3A5F",
+    name: "Lic. Valeria Soto", initials: "VS",
+    role: "Abogada corporativa", specialty: "Empresas, contratos y propiedad intelectual",
+    company: "Soto & Asociados", city: "Ciudad de México",
+    tagline: "Protejo lo que construyes: contratos claros y empresas en orden.",
+    phone: "+52 55 0000 0000", whatsapp: "", email: "hola@sotoasociados.mx",
+    web: "https://ejemplo.mx", address: "Paseo de la Reforma 000, CDMX", mapQuery: "Paseo de la Reforma, Ciudad de México",
+    hours: "Lun–Vie 10:00–18:00",
+    social: [
+      { k: "linkedin", label: "LinkedIn", handle: "Valeria Soto", url: "https://www.linkedin.com/" },
+      { k: "instagram", label: "Instagram", handle: "@sotoasociados", url: "https://www.instagram.com/" },
+      { k: "globe", label: "Sitio web", handle: "sotoasociados.mx", url: "https://ejemplo.mx" }
+    ],
+    business: [["Despacho", "Soto & Asociados"], ["Giro", "Derecho corporativo"], ["Cédula", "0000000"], ["Dirección", "Reforma 000, CDMX"], ["Horario", "Lun–Vie 10–18 h"]],
+    stats: [["10+", "años"], ["200+", "empresas"], ["98%", "contratos firmados"]],
+    does: "Constituyo empresas, redacto contratos y protejo marcas para emprendedores y dueños de negocio.",
+    skills: ["Constitución de empresas", "Contratos", "Marcas y patentes", "Asesoría fiscal"],
+    studies: [
+      { year: "2016", title: "Maestría en Derecho Corporativo", school: "ITAM" },
+      { year: "2013", title: "Licenciatura en Derecho", school: "UNAM" }
+    ],
+    works: [
+      { title: "Constitución y estructura de una startup", type: "Corporativo", year: "2026", result: "Lista en 7 días" },
+      { title: "Registro de marca en 3 clases", type: "Propiedad intelectual", year: "2025", result: "Aprobada sin objeciones" },
+      { title: "Contratos con proveedores", type: "Contratos", year: "2025", result: "Riesgo legal reducido" }
+    ],
+    clients: ["Grupo Alba", "Fintech Norte", "Estudio Lumen", "Café Origen"],
+    services: [
+      { id: "ases", name: "Asesoría inicial", duration: 30, price: "Gratis", icon: "check" },
+      { id: "cont", name: "Revisión de contrato", duration: 60, price: "Desde $2,500", icon: "file" },
+      { id: "emp", name: "Constituir mi empresa", duration: 60, price: "Cotización", icon: "building" }
+    ],
+    schedule: { 1: [10, 18], 2: [10, 18], 3: [10, 18], 4: [10, 18], 5: [10, 18] }, slot: 30, lead: 4
+  },
+
+  disenador: {
+    slug: "disenador", accent: "#3F6B5C",
+    name: "Mariana Ruiz", initials: "MR",
+    role: "Diseñadora de marca", specialty: "Identidad y sitios web",
+    company: "Estudio Ruiz", city: "Monterrey, N.L.",
+    tagline: "Marcas simples que se recuerdan y sitios que venden.",
+    phone: "+52 81 0000 0000", whatsapp: "", email: "hola@estudioruiz.mx",
+    web: "https://ejemplo.mx", address: "Calzada del Valle 000, San Pedro", mapQuery: "San Pedro Garza García",
+    hours: "Lun–Vie 9:00–17:00",
+    social: [
+      { k: "instagram", label: "Instagram", handle: "@estudioruiz", url: "https://www.instagram.com/" },
+      { k: "linkedin", label: "LinkedIn", handle: "Mariana Ruiz", url: "https://www.linkedin.com/" },
+      { k: "globe", label: "Portafolio", handle: "estudioruiz.mx", url: "https://ejemplo.mx" }
+    ],
+    business: [["Estudio", "Estudio Ruiz"], ["Giro", "Diseño y branding"], ["Entrega", "3 a 6 semanas"], ["Ubicación", "Monterrey, N.L."], ["Horario", "Lun–Vie 9–17 h"]],
+    stats: [["8", "años"], ["60+", "marcas"], ["5.0", "reseñas"]],
+    does: "Diseño identidades y sitios web para negocios que quieren verse profesionales desde el primer día.",
+    skills: ["Identidad visual", "Sitios web", "Packaging", "Estrategia de marca"],
+    studies: [
+      { year: "2018", title: "Diplomado en Diseño de Marca", school: "Tec de Monterrey" },
+      { year: "2016", title: "Licenciatura en Diseño Gráfico", school: "UANL" }
+    ],
+    works: [
+      { title: "Identidad completa para cafetería", type: "Branding", year: "2026", result: "+40% de clientes nuevos" },
+      { title: "Sitio web para despacho", type: "Web", year: "2025", result: "Lanzado en 4 semanas" },
+      { title: "Empaque de línea de skincare", type: "Packaging", year: "2025", result: "Agotado en el lanzamiento" }
+    ],
+    clients: ["Café Origen", "Despacho Lumen", "Casa Piel", "Taller Nómada"],
+    services: [
+      { id: "brief", name: "Llamada de proyecto", duration: 30, price: "Gratis", icon: "check" },
+      { id: "marca", name: "Identidad de marca", duration: 60, price: "Desde $18,000", icon: "sparkle" },
+      { id: "web", name: "Sitio web", duration: 60, price: "Desde $25,000", icon: "globe" }
+    ],
+    schedule: { 1: [9, 17], 2: [9, 17], 3: [9, 17], 4: [9, 17], 5: [9, 17] }, slot: 30, lead: 4
+  }
+};
+
+/* ============================================================
+   AJUSTES DEL SITIO
+   baseUrl: la dirección pública final (la que va en el QR de la tarjeta).
+            Déjalo vacío mientras pruebas: usa la dirección actual.
+   demo:    muestra los perfiles de ejemplo al pie de la presentación.
+            Ponlo en false cuando entregues la tarjeta a un cliente.
+   default: perfil que abre si la dirección no trae ninguno.
+   ============================================================ */
+window.TARJETAS = { baseUrl: "", demo: true, default: "martinalexei" };
