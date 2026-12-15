@@ -8,7 +8,8 @@ window.PROFILES = {
 
   martinalexei: {
     slug: "martinalexei", accent: "#82786D",
-    name: "Dr. Nombre Apellido", initials: "NA",
+    name: "Dr. Martin Alexei", initials: "MA",
+    logo: "assets/logo.svg", favicon: "assets/favicon.svg",
     role: "Cirujano dentista", specialty: "Estética y rehabilitación oral",
     company: "MARTINALEXEI", city: "Guadalajara, Jal.",
     tagline: "Sonrisas diseñadas a tu medida. Sin dolor y sin sorpresas.",
@@ -18,7 +19,7 @@ window.PROFILES = {
     hours: "Lun–Vie 9:00–19:00 · Sáb 9:00–14:00",
     social: [
       { k: "instagram", label: "Instagram", handle: "@martinalexei", url: "https://www.instagram.com/martinalexei" },
-      { k: "linkedin", label: "LinkedIn", handle: "Nombre Apellido", url: "https://www.linkedin.com/" },
+      { k: "linkedin", label: "LinkedIn", handle: "Martin Alexei", url: "https://www.linkedin.com/" },
       { k: "globe", label: "Sitio web", handle: "martinalexei", url: "https://jaimetopete198.github.io/martinalexei/" }
     ],
     business: [["Empresa", "MARTINALEXEI Odontología"], ["Giro", "Salud dental estética"], ["Cédula", "0000000"], ["Dirección", "Av. Ejemplo 123, Guadalajara"], ["Horario", "Lun–Vie 9–19 h · Sáb 9–14 h"]],
@@ -125,8 +126,10 @@ window.PROFILES = {
    demo:    muestra los perfiles de ejemplo al pie de la presentación.
             Ponlo en false cuando entregues la tarjeta a un cliente.
    default: perfil que abre si la dirección no trae ninguno.
+   only:    si lo pones, el sitio solo muestra ese perfil (esta página es del
+            Dr. Martin Alexei; los demás perfiles quedan como plantillas).
    cloud:   agenda compartida (Supabase). Llena url y key (la llave PÚBLICA,
             "anon" o "publishable"; nunca la "service_role"). Vacío = la
             cita se guarda solo en el teléfono de quien la pide.
    ============================================================ */
-window.TARJETAS = { baseUrl: "", demo: true, default: "martinalexei", cloud: { url: "", key: "" } };
+window.TARJETAS = { baseUrl: "", demo: false, default: "martinalexei", only: "martinalexei", cloud: { url: "", key: "" } };

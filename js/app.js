@@ -1,6 +1,7 @@
 /* ============================================================
    TARJETA DIGITAL · lógica
    Ruta:  #/<perfil>  ·  #/<perfil>/cv  ·  #/<perfil>/cita  ·  #/<perfil>/contacto
+          #/<perfil>/cuenta (mi usuario: login rápido de clientes)
           #/<perfil>/panel  (agenda del consultorio, con su cuenta)
    Agenda: con window.TARJETAS.cloud la agenda es compartida (Supabase).
    Sin eso, o si no hay conexión, la cita se guarda en el teléfono de quien
@@ -55,18 +56,93 @@
     toast("Contacto listo para guardar");
   }
 
+  /* ---------- usuario del cliente (login rápido) ---------- */
+  var PART = /^(de|del|la|las|los|el|y|e|san|santa|van|von|da|di|do|dos|das|le)$/;
+  var ACCT_ERR = { datos: "Revisa tus datos.", limite: "Ese celular ya tiene 5 usuarios aquí. Entra con uno de ellos.", bloqueado: "Demasiados intentos. Prueba de nuevo en 15 minutos.", credenciales: "Usuario o celular incorrectos.", token: "Inténtalo de nuevo." };
+  function plain(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+  function letters(s) { return plain(s).replace(/[^a-z]/g, ""); }
+  /* mismo criterio que la base de datos: primer nombre + 2 primeras letras del apellido (sin "de", "la"…) */
+  function parts(nombre, apellido) {
+    var n = letters(plain(nombre).trim().split(/\s+/)[0]), t = plain(apellido).trim().split(/\s+/).filter(Boolean);
+    while (t.length > 1 && PART.test(t[0])) t.shift();
+    return { n: n, l: letters(t.join("")) };
+  }
+  function userBase(nombre, apellido) { var u = parts(nombre, apellido); return u.n + u.l.slice(0, 2); }
+  function fmtCel(c) { var d = digits(c); if (/^521\d{10}$/.test(d)) d = d.slice(3); else if (/^52\d{10}$/.test(d)) d = d.slice(2); return d.length === 10 ? d.replace(/(\d{2})(\d{4})(\d{4})/, "$1 $2 $3") : String(c || ""); }
+  function acct() { return store("tarjetas:cuenta:" + p.slug); }
+  function saveAcct(a) { store("tarjetas:cuenta:" + p.slug, a); drawAcct(); }
+  function drawAcct() {
+    var a = acct(), b = $("#acct"); if (!b) return;
+    b.classList.toggle("on", !!a); b.setAttribute("aria-label", a ? "Mi usuario: " + a.usuario : "Crear usuario o entrar");
+    var m = $("#menuAcct"); if (m) m.innerHTML = ic("user") + "<span>Mi usuario</span>" + (a ? "<small>" + esc(a.usuario) + "</small>" : "");
+  }
+  function acctForm(a, note) { return { name: a.nombre + " " + a.apellido, phone: fmtCel(a.celular), email: a.correo, usuario: a.usuario, note: note || "" }; }
+  function acctFrom(r, token) { return { usuario: r.usuario, nombre: r.nombre, apellido: r.apellido, celular: r.celular, correo: r.correo, token: token, cloud: true, nuevo: r.nuevo, citas: r.citas || [] }; }
+  function checkAcct(v) {
+    var u = parts(v.nombre, v.apellido);
+    if (u.n.length < 2) return "Escribe tu nombre.";
+    if (u.l.length < 2) return "Escribe tu apellido.";
+    if (digits(v.celular).length < 8) return "Revisa tu celular: mínimo 8 dígitos.";
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.correo)) return "Revisa tu correo.";
+    return "";
+  }
+  /* crea el usuario: en la nube si hay agenda compartida; si no, solo en este dispositivo */
+  function registerAcct(v) {
+    var token = newToken(), loc = { usuario: userBase(v.nombre, v.apellido), nombre: v.nombre, apellido: v.apellido, celular: v.celular, correo: v.correo, token: token, cloud: false, nuevo: true };
+    if (!CLOUD || B.offline) return Promise.resolve(loc);
+    return N.rpc("cliente_registrar", { p_perfil: p.slug, p_nombre: v.nombre, p_apellido: v.apellido, p_celular: v.celular, p_correo: v.correo, p_token: token }).then(function (r) {
+      if (r && r.ok) return acctFrom(r, token);
+      if (r && r.error === "perfil") { B.offline = true; return loc; }
+      throw new Error(ACCT_ERR[r && r.error] || "No pudimos crear tu usuario. Inténtalo de nuevo.");
+    }, function () { B.offline = true; return loc; });
+  }
+  /* volver a entrar con usuario + celular (otro teléfono u otro navegador) */
+  function loginAcct(usuario, celular) {
+    if (!CLOUD || B.offline) return Promise.reject(new Error("Para entrar con tu usuario hace falta conexión con la agenda."));
+    var token = newToken();
+    return N.rpc("cliente_entrar", { p_perfil: p.slug, p_usuario: String(usuario).replace(/\s+/g, "").replace(/^@/, "").toLowerCase(), p_celular: celular, p_token: token }).then(function (r) {
+      if (r && r.ok) return acctFrom(r, token);
+      throw new Error(ACCT_ERR[r && r.error] || "No pudimos entrar. Inténtalo de nuevo.");
+    }, function () { throw new Error("Sin conexión. Inténtalo de nuevo en un momento."); });
+  }
+  /* guarda la cuenta y hace que su cita la siga (mismo secreto, sin duplicar) */
+  function applyAcct(a) {
+    var list = a.citas || [], m = mine(); delete a.citas;
+    saveAcct(a);
+    if (m && m.cloud) {
+      var hit = list.filter(function (c) { return c.codigo === m.code; })[0];
+      if (hit) { m.token = a.token; m.estado = hit.estado; m.start = Date.parse(hit.inicio); saveMine(m); } else saveMine(null);
+    }
+    if (!mine() && list.length) {
+      var c = list[0], sv = (p.services || []).filter(function (x) { return x.name === c.servicio; })[0];
+      saveMine({ code: c.codigo, token: a.token, svcId: sv ? sv.id : null, service: c.servicio, duration: c.duracion, start: Date.parse(c.inicio), name: a.nombre + " " + a.apellido, phone: fmtCel(a.celular), email: a.correo, usuario: a.usuario, note: c.nota || "", cloud: true, estado: c.estado });
+    }
+    renderBook(); /* la pestaña Cita debe mostrar la cita recuperada */
+  }
+  /* si el usuario se creó sin conexión, súbelo a la agenda antes de reservar */
+  function ensureCloudAcct() {
+    var a = acct(); if (!CLOUD || B.offline || !a || a.cloud) return Promise.resolve(a);
+    return registerAcct({ nombre: a.nombre, apellido: a.apellido, celular: a.celular, correo: a.correo }).then(function (n) { applyAcct(n); return acct(); }, function () { return a; });
+  }
+  function doLogout() { var m = mine(); if (m && m.cloud) saveMine(null); saveAcct(null); renderBook(); }
+  function setMenu(on) {
+    document.body.classList.toggle("menu-open", !!on);
+    var b = $("#burger"), m = $("#menu"); if (b) { b.setAttribute("aria-expanded", !!on); b.setAttribute("aria-label", on ? "Cerrar menú" : "Menú"); } if (m) m.setAttribute("aria-hidden", !on);
+  }
+
   /* ---------- montar perfil ---------- */
   function mount(slug) {
     p = P[slug]; tab = "inicio"; cvSel = "hago"; stSel = "contacto"; B = { step: 1 };
     document.documentElement.style.setProperty("--ac", p.accent || "#82786D");
     document.title = p.name + " · " + p.role;
     var ini = inits(p);
-    $("#markIni").textContent = ini; $("#markName").textContent = p.company || p.name;
-    $("#favicon").href = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="' + (p.accent || "#82786D") + '"/><text x="16" y="21" font-family="Inter,Arial" font-weight="700" font-size="13" text-anchor="middle" fill="#fff">' + esc(ini) + "</text></svg>");
-    $("#saveTop").innerHTML = ic("userplus") + '<span class="lbl">Guardar contacto</span>';
+    $("#logo").innerHTML = p.logo ? '<img src="' + esc(p.logo) + '" alt="' + esc(p.company || p.name) + '">' : '<span class="wm">' + esc(p.company || p.name) + "</span>";
+    $("#favicon").href = p.favicon || ("data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="' + (p.accent || "#82786D") + '"/><text x="16" y="21" font-family="Inter,Arial" font-weight="700" font-size="13" text-anchor="middle" fill="#fff">' + esc(ini) + "</text></svg>"));
     $("#tabs").innerHTML = TABS.map(function (t) { return '<button type="button" role="tab" data-tab="' + t[0] + '" aria-selected="false">' + ic(t[2]) + "<span>" + t[1] + "</span></button>"; }).join("");
+    $("#menu").innerHTML = TABS.map(function (t) { return '<button type="button" data-tab="' + t[0] + '">' + ic(t[2]) + "<span>" + t[1] + "</span></button>"; }).join("") + '<button type="button" id="menuAcct" data-tab="cuenta"></button>';
+    drawAcct(); setMenu(false);
     $("#p-inicio").innerHTML = inicioHTML();
-    renderCV(); renderBook(); renderContact();
+    renderCV(); renderBook(); renderContact(); renderCuenta();
   }
 
   /* ---------- 1 · presentación ---------- */
@@ -110,7 +186,6 @@
   function svc() { return (p.services || []).filter(function (s) { return s.id === B.svc; })[0]; }
   function mine() { return store("tarjetas:cita:" + p.slug); }
   function saveMine(b) { store("tarjetas:cita:" + p.slug, b); }
-  function me() { return store("tarjetas:yo") || {}; }
   function rand(n) { var a = new Uint8Array(n); (window.crypto || window.msCrypto).getRandomValues(a); return a; }
   function newToken() { return Array.prototype.map.call(rand(16), function (x) { return x.toString(16).padStart(2, "0"); }).join(""); }
   function newCode() { var A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = rand(4), c = ""; for (var i = 0; i < 4; i++) c += A[r[i] % A.length]; return inits(p).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 2).padEnd(2, "X") + "-" + c; }
@@ -189,27 +264,26 @@
           '<div class="bf">' + back() + '<button class="btn main" type="button" data-act="next"' + (B.when ? "" : " disabled") + ">Continuar " + ic("arrow") + "</button></div>";
       }
     } else if (s === 3) {
-      var f = B.form || {};
-      html = head(3, "¿A nombre de quién?") + '<form id="cform" novalidate autocomplete="on">' +
-        '<label class="fld"><span class="mono">Nombre</span><input name="name" autocomplete="name" value="' + esc(f.name || "") + '" placeholder="Tu nombre completo"></label>' +
-        '<div class="two"><label class="fld"><span class="mono">WhatsApp o teléfono</span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" value="' + esc(f.phone || "") + '" placeholder="33 0000 0000"></label>' +
-        '<label class="fld"><span class="mono">Correo (opcional)</span><input name="email" type="email" autocomplete="email" value="' + esc(f.email || "") + '" placeholder="tu@correo.com"></label></div>' +
-        '<label class="fld"><span class="mono">Algo que deba saber (opcional)</span><textarea name="note" rows="2" placeholder="Motivo, dudas, preferencias…">' + esc(f.note || "") + "</textarea></label>" +
-        '<div class="err" id="err" role="alert"></div><div class="bf">' + back() + '<button class="btn main" type="submit">Continuar ' + ic("arrow") + "</button></div></form>";
+      var ac = acct(), f = B.form || {};
+      if (ac) {
+        html = head(3, "¿Eres tú?") + '<div class="acard"><span class="av">' + esc((ac.nombre[0] || "") + (ac.apellido[0] || "")).toUpperCase() + '</span><div><span class="mono">Tu usuario</span><b>' + esc(ac.usuario) + "</b><small>" + esc(ac.nombre + " " + ac.apellido) + " · " + esc(fmtCel(ac.celular)) + '</small></div><button class="link" type="button" data-act="notme">No soy yo</button></div>' +
+          '<form id="cform" novalidate><label class="fld"><span class="mono">Algo que deba saber (opcional)</span><textarea name="note" rows="2" placeholder="Motivo, dudas, preferencias…">' + esc(f.note || "") + "</textarea></label>" +
+          '<div class="err" id="err" role="alert"></div><div class="bf">' + back() + '<button class="btn main" type="submit">Continuar ' + ic("arrow") + "</button></div></form>";
+      } else html = B.login ? loginFormHTML("book", B.loginData) : accFormHTML("book", B.draft || {});
     } else {
       var v = svc(), f2 = B.form, old = mine(), lock = B.editing && old && old.cloud; /* al mover una cita de la nube solo cambia la hora */
       html = head(4, "Revisa y confirma") + '<dl class="sum">' +
         '<div><dt class="mono">Servicio</dt><dd>' + esc(v.name) + ' <span class="dim">· ' + v.duration + " min · " + esc(v.price || "") + "</span></dd>" + (lock ? "" : '<button class="ch link" type="button" data-act="step" data-v="1">Cambiar</button>') + "</div>" +
         '<div><dt class="mono">Cuándo</dt><dd>' + T.longDay(B.when, tz()) + " · " + T.hhmm(B.when, tz()) + '</dd><button class="ch link" type="button" data-act="step" data-v="2">Cambiar</button></div>' +
         '<div><dt class="mono">Nombre</dt><dd>' + esc(f2.name) + "</dd>" + (lock ? "" : '<button class="ch link" type="button" data-act="step" data-v="3">Cambiar</button>') + "</div>" +
-        '<div><dt class="mono">Contacto</dt><dd>' + esc(f2.phone) + (f2.email ? "<br>" + esc(f2.email) : "") + "</dd></div>" +
+        '<div><dt class="mono">Usuario</dt><dd>' + esc(f2.usuario || "") + '</dd></div><div><dt class="mono">Contacto</dt><dd>' + esc(f2.phone) + (f2.email ? "<br>" + esc(f2.email) : "") + "</dd></div>" +
         (f2.note ? '<div><dt class="mono">Nota</dt><dd>' + esc(f2.note) + "</dd></div>" : "") + "</dl>" +
         '<div class="err" id="err" role="alert">' + esc(B.err || "") + '</div><div class="bf">' + back() + '<button class="btn main" type="button" data-act="confirm">' + ic("check") + (B.editing ? " Guardar cambio" : " Solicitar cita") + "</button></div>";
     }
     return html;
   }
   function msgText(b) {
-    return "Hola " + firstName() + ", soy " + b.name + ". " + (b.cloud ? "Acabo de agendar" : "Quiero confirmar") + " mi cita (" + b.code + "):\n• " + b.service + "\n• " + T.longDay(b.start, tz()) + ", " + T.hhmm(b.start, tz()) + "\n• Tel: " + b.phone + (b.note ? "\n• " + b.note : "") + "\nGracias.";
+    return "Hola " + firstName() + ", soy " + b.name + (b.usuario ? " (usuario " + b.usuario + ")" : "") + ". " + (b.cloud ? "Acabo de agendar" : "Quiero confirmar") + " mi cita (" + b.code + "):\n• " + b.service + "\n• " + T.longDay(b.start, tz()) + ", " + T.hhmm(b.start, tz()) + "\n• Tel: " + b.phone + (b.note ? "\n• " + b.note : "") + "\nGracias.";
   }
   function gcal(b) { var e = b.start + b.duration * 60000; return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(b.service + " · " + (p.company || p.name)) + "&dates=" + T.stamp(b.start) + "/" + T.stamp(e) + "&details=" + encodeURIComponent("Código " + b.code + ". " + (p.phone || "")) + "&location=" + encodeURIComponent(p.address || ""); }
   function ics(b) {
@@ -232,7 +306,7 @@
     var info = B.just ? (m.cloud ? "Ya quedó en la agenda de " + esc(p.company || p.name) + ". Te confirmarán por WhatsApp o correo; si quieres, avísale tú también." : "Envíala para que quede confirmada. Se guarda también en este dispositivo.") : (m.cloud && m.estado !== "confirmada" && !past ? "Está en la agenda. Falta que el consultorio la confirme." : "");
     return '<div class="ok"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>' +
       '<div class="bh"><span class="mono st-' + (m.cloud ? m.estado : "local") + '">' + lab + "</span><h3>" + T.longDay(m.start, tz()) + " · " + T.hhmm(m.start, tz()) + '</h3></div><div class="code">' + esc(m.code) + "</div>" +
-      '<dl class="sum"><div><dt class="mono">Servicio</dt><dd>' + esc(m.service) + ' <span class="dim">· ' + m.duration + ' min</span></dd></div><div><dt class="mono">A nombre de</dt><dd>' + esc(m.name) + "</dd></div></dl>" +
+      '<dl class="sum"><div><dt class="mono">Servicio</dt><dd>' + esc(m.service) + ' <span class="dim">· ' + m.duration + ' min</span></dd></div><div><dt class="mono">A nombre de</dt><dd>' + esc(m.name) + "</dd></div>" + (m.usuario ? '<div><dt class="mono">Usuario</dt><dd>' + esc(m.usuario) + "</dd></div>" : "") + "</dl>" +
       (info ? '<p class="dim" style="margin-top:16px;font-size:14px">' + info + "</p>" : "") +
       '<div class="send">' + send + '</div><div class="send"><a class="btn sm" href="' + gcal(m) + '" target="_blank" rel="noopener">' + ic("calendar") + ' Google Calendar</a><button class="btn sm" type="button" data-act="ics">' + ic("download") + " Apple / Outlook (.ics)</button></div>" + ask;
   }
@@ -246,29 +320,87 @@
       m.estado = r.estado; m.start = s; saveMine(m); if (tab === "cita" && !B.editing && !B.cancelled) renderBook();
     }, function () { });
   }
-  function onForm(e) {
+  /* ---------- formularios de la cuenta (paso 3 de la cita y página "Mi usuario") ---------- */
+  function accFormHTML(ctx, f) {
+    var book = ctx === "book";
+    return '<form id="aform" data-ctx="' + ctx + '" novalidate autocomplete="on">' + (book ? head(3, "Crea tu usuario") : "") +
+      '<div class="two k2"><label class="fld"><span class="mono">Nombre</span><input name="nombre" autocomplete="given-name" value="' + esc(f.nombre || "") + '" placeholder="Ana"></label>' +
+      '<label class="fld"><span class="mono">Apellido</span><input name="apellido" autocomplete="family-name" value="' + esc(f.apellido || "") + '" placeholder="Pérez"></label></div>' +
+      '<div class="two"><label class="fld"><span class="mono">Celular</span><input name="celular" type="tel" autocomplete="tel" inputmode="tel" value="' + esc(f.celular || "") + '" placeholder="33 0000 0000"></label>' +
+      '<label class="fld"><span class="mono">Correo</span><input name="correo" type="email" autocomplete="email" value="' + esc(f.correo || "") + '" placeholder="tu@correo.com"></label></div>' +
+      (book ? '<label class="fld"><span class="mono">Algo que deba saber (opcional)</span><textarea name="note" rows="2" placeholder="Motivo, dudas, preferencias…">' + esc(f.note || "") + "</textarea></label>" : "") +
+      '<p class="hint" id="uPrev">' + prevHTML(f) + '</p><div class="err" id="aerr" role="alert"></div>' +
+      '<div class="bf">' + (book ? back() : "") + '<button class="btn main" type="submit">' + (book ? "Crear usuario " : "Crear mi usuario ") + ic("arrow") + "</button></div>" +
+      (CLOUD && book ? '<div class="sw"><button class="link" type="button" data-act="haveuser">Ya tengo usuario</button></div>' : "") + "</form>";
+  }
+  function prevHTML(f) { var u = userBase((f && f.nombre) || "", (f && f.apellido) || ""); return u.length >= 4 ? "Tu usuario será: <b>" + esc(u) + "</b>" : "Tu usuario se arma solo con tu nombre y las 2 primeras letras de tu apellido."; }
+  function loginFormHTML(ctx, f) {
+    f = f || {}; var book = ctx === "book";
+    return '<form id="lform" data-ctx="' + ctx + '" novalidate autocomplete="on">' + (book ? head(3, "Entra con tu usuario") : "") +
+      '<label class="fld"><span class="mono">Usuario</span><input name="usuario" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(f.usuario || "") + '" placeholder="anape"></label>' +
+      '<label class="fld"><span class="mono">Celular</span><input name="celular" type="tel" autocomplete="tel" inputmode="tel" placeholder="33 0000 0000"></label>' +
+      '<p class="hint">¿No recuerdas tu usuario? Créalo otra vez con tus mismos datos y te devolvemos el tuyo.</p><div class="err" id="aerr" role="alert">' + esc(f.err || "") + "</div>" +
+      '<div class="bf">' + (book ? back() : "") + '<button class="btn main" type="submit">Entrar ' + ic("arrow") + "</button></div>" +
+      (book ? '<div class="sw"><button class="link" type="button" data-act="newuser">Soy nuevo</button></div>' : "") + "</form>";
+  }
+  var AC = "nuevo"; /* pestaña de "Mi usuario": nuevo | entrar */
+  function renderCuenta() {
+    var a = acct(), left, body, el = $("#p-cuenta"); if (!el) return;
+    if (a) {
+      var m = mine();
+      left = '<div class="rv" style="--d:0"><div class="eyebrow mono">Mi usuario · ' + esc(p.company || p.name) + '</div><h2 class="h2">Hola,<br><em>' + esc(a.nombre.split(" ")[0]) + '.</em></h2><p class="note">Con tu usuario agendas más rápido y ves tu cita desde cualquier teléfono.</p></div>';
+      body = '<span class="mono">Tu usuario</span><b class="uname">' + esc(a.usuario) + "</b>" +
+        '<dl class="sum"><div><dt class="mono">Nombre</dt><dd>' + esc(a.nombre + " " + a.apellido) + '</dd></div><div><dt class="mono">Celular</dt><dd>' + esc(fmtCel(a.celular)) + '</dd></div><div><dt class="mono">Correo</dt><dd>' + esc(a.correo) + "</dd></div></dl>" +
+        '<div class="send"><button class="btn main" type="button" data-go="cita">' + ic("calendar") + (m ? " Ver mi cita" : " Agendar cita") + '</button></div><div class="sw"><button class="link danger" type="button" data-act="logout">Cerrar sesión</button></div>' +
+        (a.cloud || !CLOUD ? "" : '<p class="dim" style="font-size:13px;margin-top:14px">Se creó sin conexión: queda guardado en este teléfono y se sube a la agenda con tu próxima cita.</p>');
+    } else {
+      left = '<div class="rv" style="--d:0"><div class="eyebrow mono">Mi usuario · ' + esc(p.company || p.name) + '</div><h2 class="h2">Entra<br><em>en un minuto.</em></h2><p class="note">Nombre, apellido, celular y correo. Tu usuario se arma solo.</p></div>';
+      body = (CLOUD ? '<div class="stabs" role="tablist"><button type="button" role="tab" data-ac="nuevo" aria-selected="' + (AC === "nuevo") + '">Soy nuevo</button><button type="button" role="tab" data-ac="entrar" aria-selected="' + (AC === "entrar") + '">Ya tengo usuario</button></div>' : "") + ((CLOUD && AC === "entrar") ? loginFormHTML("cuenta") : accFormHTML("cuenta", {}));
+    }
+    el.innerHTML = '<div class="book">' + left + '<div class="book-r glass rv" style="--d:2" id="acBody">' + body + "</div></div>";
+  }
+  function onAcctSubmit(e) {
     e.preventDefault();
-    var f = e.target, v = { name: f.name.value.trim(), phone: f.phone.value.trim(), email: f.email.value.trim(), note: f.note.value.trim() }, err = "";
-    if (v.name.length < 2) err = "Escribe tu nombre."; else if (digits(v.phone).length < 8) err = "Revisa tu teléfono: mínimo 8 dígitos."; else if (v.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email)) err = "Ese correo no parece válido.";
-    B.form = v;
-    if (err) { $("#err").textContent = err; return; }
-    store("tarjetas:yo", { name: v.name, phone: v.phone, email: v.email });
-    B.err = ""; B.step = 4; bookSwap();
+    var f = e.target, ctx = f.dataset.ctx;
+    if (f.id === "cform") { B.form = acctForm(acct(), f.note.value.trim()); B.err = ""; B.step = 4; return bookSwap(); }
+    var err = $("#aerr"), btn = $("button[type=submit]", f), run, sugg = "";
+    if (f.id === "aform") {
+      var v = { nombre: f.nombre.value.trim(), apellido: f.apellido.value.trim(), celular: f.celular.value.trim(), correo: f.correo.value.trim() }, bad = checkAcct(v);
+      if (bad) { err.textContent = bad; return; }
+      sugg = userBase(v.nombre, v.apellido); run = registerAcct(v);
+    } else {
+      var uu = f.usuario.value.trim(), cc = f.celular.value.trim();
+      if (!uu || digits(cc).length < 8) { err.textContent = "Escribe tu usuario y tu celular."; return; }
+      run = loginAcct(uu, cc);
+    }
+    btn.disabled = true; err.textContent = "";
+    run.then(function (a) {
+      var note = f.note ? f.note.value.trim() : "", wasNew = a.nuevo, isReg = f.id === "aform";
+      applyAcct(a); a = acct();
+      toast(!isReg ? "Listo, entraste como " + a.usuario : (wasNew === false ? "Qué bueno verte de nuevo. Tu usuario: " + a.usuario : (a.usuario !== sugg ? sugg + " ya existía. Tu usuario es " + a.usuario : "Tu usuario: " + a.usuario)));
+      if (ctx === "book") { B.form = acctForm(a, note); B.err = ""; B.login = false; B.draft = null; B.step = 4; bookSwap(); } else renderCuenta();
+    }, function (er) { btn.disabled = false; err.textContent = (er && er.message) || "No pudimos continuar. Inténtalo de nuevo."; });
   }
   function finish(b) { saveMine(b); B.editing = false; B.just = true; B.cancelled = null; B.err = ""; B.busyAt = null; bookSwap(); window.scrollTo(0, 0); }
   function doConfirm(retry) {
-    var f = B.form, s = svc(), old = mine(), editing = B.editing && old, btn = $("[data-act=confirm]");
+    var f = B.form, s = svc(), old = mine(), editing = B.editing && old, btn = $("[data-act=confirm]"), ac = acct();
     if (btn) { btn.disabled = true; btn.lastChild.textContent = " Enviando…"; }
-    var b = { code: (editing && !retry) ? old.code : newCode(), token: (editing && old.cloud) ? old.token : newToken(), svcId: s.id, service: s.name, duration: s.duration, start: B.when, name: f.name, phone: f.phone, email: f.email, note: f.note, cloud: false, estado: "pendiente" };
+    var b = { code: (editing && !retry) ? old.code : newCode(), token: (editing && old.cloud) ? old.token : (ac ? ac.token : newToken()), svcId: s.id, service: s.name, duration: s.duration, start: B.when, name: f.name, phone: f.phone, email: f.email, usuario: f.usuario || (ac && ac.usuario) || "", note: f.note, cloud: false, estado: "pendiente" };
     if (!CLOUD || B.offline) return finish(b);
     var moving = editing && old.cloud, iso = new Date(B.when).toISOString();
     var call = moving ? N.rpc("agenda_mover", { p_codigo: old.code, p_token: old.token, p_inicio: iso })
-      : N.rpc("agenda_reservar", { p_perfil: p.slug, p_codigo: b.code, p_inicio: iso, p_duracion: s.duration, p_servicio: s.name, p_nombre: f.name, p_telefono: f.phone, p_correo: f.email || null, p_nota: f.note || null, p_token: b.token });
+      : ensureCloudAcct().then(function (a2) {
+        if (!a2 || !a2.cloud) { B.offline = true; return { ok: "local" }; } /* el usuario no pudo subirse: queda como solicitud por mensaje */
+        b.token = a2.token; b.usuario = a2.usuario;
+        return N.rpc("agenda_reservar", { p_perfil: p.slug, p_codigo: b.code, p_inicio: iso, p_duracion: s.duration, p_servicio: s.name, p_usuario: a2.usuario, p_token: a2.token, p_nota: f.note || null });
+      });
     call.then(function (r) {
+      if (r && r.ok === "local") return finish(b);
       if (r && r.ok) { b.cloud = true; b.estado = r.estado || "pendiente"; return finish(b); }
       var er = r && r.error;
       if (er === "ocupado" || er === "pasado" || er === "lejano") { toast(er === "ocupado" ? "Ese horario se acaba de ocupar. Elige otro." : "Ese horario ya no está disponible."); B.when = null; B.busyAt = null; B.step = 2; return bookSwap(); }
-      if (er === "limite") { B.err = "Ya tienes 3 citas pendientes con este teléfono. Cancela una para pedir otra."; return bookSwap(); }
+      if (er === "limite") { B.err = "Ya tienes 3 citas pendientes con este celular. Cancela una para pedir otra."; return bookSwap(); }
+      if (er === "cliente") { var a3 = acct(); B.login = true; B.loginData = { usuario: a3 ? a3.usuario : "", err: "Tu sesión se cerró en este teléfono. Entra con tu usuario y celular." }; saveAcct(null); B.step = 3; B.err = ""; return bookSwap(); }
       if (er === "codigo" && !retry) return doConfirm(true);
       if (er === "perfil" || er === "no_encontrada") { B.offline = true; return finish(b); } /* agenda sin preparar: queda como solicitud por mensaje */
       B.err = "No pudimos guardar tu cita. Inténtalo de nuevo."; bookSwap();
@@ -280,13 +412,16 @@
     else if (a === "time") {
       B.when = +v; $$(".time").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.v === v); });
       var old = mine(), lock = B.editing && old && old.cloud;
-      setTimeout(function () { if (B.step !== 2) return; B.step = lock ? 4 : 3; if (!B.form) B.form = me(); bookSwap(); }, 240);
+      setTimeout(function () { if (B.step !== 2) return; B.step = lock ? 4 : 3; if (!B.form) B.form = {}; bookSwap(); }, 240);
     }
-    else if (a === "next") { B.step = 3; if (!B.form) B.form = me(); bookSwap(); }
+    else if (a === "next") { B.step = 3; if (!B.form) B.form = {}; bookSwap(); }
     else if (a === "back") { B.step = Math.max(1, B.step - 1); B.err = ""; bookSwap(); }
     else if (a === "step") { B.step = +v; B.err = ""; if (B.step === 2) B.busyAt = null; bookSwap(); }
     else if (a === "confirm") doConfirm();
-    else if (a === "resched") { var m = mine(); B = { step: 2, editing: true, svc: m.svcId, form: { name: m.name, phone: m.phone, email: m.email, note: m.note } }; bookSwap(); }
+    else if (a === "haveuser") { B.login = true; B.loginData = null; bookSwap(); }
+    else if (a === "newuser") { B.login = false; bookSwap(); }
+    else if (a === "notme") { doLogout(); B.login = false; B.draft = null; bookSwap(); }
+    else if (a === "resched") { var m = mine(), ac = acct(); B = { step: 2, editing: true, svc: m.svcId, form: ac ? acctForm(ac, m.note) : { name: m.name, phone: m.phone, email: m.email, usuario: m.usuario || "", note: m.note } }; bookSwap(); }
     else if (a === "cancel") { B.confirmCancel = true; renderBook(); }
     else if (a === "cancel-no") { B.confirmCancel = false; renderBook(); }
     else if (a === "cancel-yes") {
@@ -294,7 +429,7 @@
       if (o.cloud) N.rpc("agenda_cancelar", { p_codigo: o.code, p_token: o.token }).then(function (r) { if (r && (r.ok || r.error === "no_encontrada")) done(); else toast("No pudimos cancelar. Inténtalo de nuevo."); }, function () { toast("Sin conexión. Inténtalo de nuevo."); });
       else done();
     }
-    else if (a === "new") { if (mine() && mine().estado === "cancelada") saveMine(null); B = { step: 1, form: me() }; bookSwap(); }
+    else if (a === "new") { if (mine() && mine().estado === "cancelada") saveMine(null); B = { step: 1 }; bookSwap(); }
     else if (a === "ics") { download("cita-" + mine().code + ".ics", ics(mine()), "text/calendar;charset=utf-8"); toast("Evento descargado"); }
   }
   function renderBookCancelled(o) {
@@ -332,20 +467,23 @@
 
   /* ---------- navegación ---------- */
   function show(t, scroll) {
-    tab = t;
+    tab = t; setMenu(false);
     $$(".panel").forEach(function (el) { el.classList.toggle("on", el.dataset.panel === t); });
     $$("#tabs button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === t); });
+    $$("#menu button").forEach(function (b) { b.setAttribute("aria-current", b.dataset.tab === t); });
+    var ab = $("#acct"); if (ab) ab.classList.toggle("cur", t === "cuenta");
+    if (t === "cuenta") renderCuenta();
     if (t === "cita") syncMine();
-    if (t === "panel" && window.Panel) window.Panel.mount($("#p-panel"), p, { esc: esc, ic: ic, toast: toast, digits: digits, firstName: firstName });
+    if (t === "panel" && window.Panel) window.Panel.mount($("#p-panel"), p, { esc: esc, ic: ic, toast: toast, digits: digits, firstName: firstName, fmtCel: fmtCel });
     else if (window.Panel) window.Panel.leave();
     if (scroll !== false) window.scrollTo(0, 0);
     fit();
   }
   function go(t) { var h = "#/" + p.slug + (t === "inicio" ? "" : "/" + t); if (location.hash === h) show(t); else location.hash = h; }
   function route() {
-    var parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean), slug = parts[0];
-    if (!P[slug]) slug = CFG.default && P[CFG.default] ? CFG.default : Object.keys(P)[0];
-    var t = parts[1] === "panel" ? "panel" : (TABS.some(function (x) { return x[0] === parts[1]; }) ? parts[1] : "inicio");
+    var seg = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean), slug = seg[0];
+    if (CFG.only && P[CFG.only]) slug = CFG.only; else if (!P[slug]) slug = CFG.default && P[CFG.default] ? CFG.default : Object.keys(P)[0];
+    var t = (seg[1] === "panel" || seg[1] === "cuenta") ? seg[1] : (TABS.some(function (x) { return x[0] === seg[1]; }) ? seg[1] : "inicio");
     if (!p || p.slug !== slug) mount(slug);
     show(t);
   }
@@ -361,14 +499,17 @@
 
   /* ---------- eventos ---------- */
   document.addEventListener("click", function (e) {
-    var el = e.target.closest("[data-go],[data-tab],[data-act],[data-cv],[data-st],[data-copy]"); if (!el) return;
+    var el = e.target.closest("[data-go],[data-tab],[data-act],[data-cv],[data-st],[data-copy],[data-ac]"); if (!el) return;
     if (el.dataset.copy != null && el.classList.contains("cp")) { e.preventDefault(); e.stopPropagation(); copy(el.dataset.copy, "Copiado"); return; }
+    if (el.dataset.ac) { AC = el.dataset.ac; renderCuenta(); return; }
     if (el.dataset.go) { go(el.dataset.go); return; }
     if (el.dataset.tab) { go(el.dataset.tab); return; }
     if (el.dataset.cv) { cvSel = el.dataset.cv; $$("[data-cv]").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.cv === cvSel); }); var cb = $("#cvBody"); cb.innerHTML = cvBody(); cb.classList.remove("swap"); void cb.offsetWidth; cb.classList.add("swap"); return; }
     if (el.dataset.st) { stSel = el.dataset.st; $$("[data-st]").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.st === stSel); }); var sb = $("#stBody"); sb.innerHTML = stBody(); sb.classList.remove("swap"); void sb.offsetWidth; sb.classList.add("swap"); return; }
     var a = el.dataset.act; if (!a) return;
     if (a === "save") saveContact();
+    else if (a === "menu") setMenu(!document.body.classList.contains("menu-open"));
+    else if (a === "logout") { doLogout(); B = { step: 1 }; renderCuenta(); toast("Sesión cerrada"); }
     else if (a === "share") share();
     else if (a === "flip") $("#card").classList.toggle("flip");
     else if (a === "qrsvg") { download("qr-" + p.slug + ".svg", QR.svg(cardUrl(), { size: 1024, quiet: 4 }), "image/svg+xml"); toast("QR descargado"); }
@@ -376,12 +517,20 @@
   });
   document.addEventListener("keydown", function (e) {
     if (e.target.matches && e.target.matches("[data-copy]") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); copy(e.target.dataset.copy); return; }
+    if (e.key === "Escape") setMenu(false);
     if (e.target.closest && e.target.closest("input,textarea,select")) return;
     var i = TABS.map(function (t) { return t[0]; }).indexOf(tab);
     if (i < 0) return;
     if (e.key === "ArrowRight" && i < TABS.length - 1) go(TABS[i + 1][0]); else if (e.key === "ArrowLeft" && i > 0) go(TABS[i - 1][0]);
   });
-  document.addEventListener("submit", function (e) { if (e.target.id === "cform") onForm(e); });
+  document.addEventListener("submit", function (e) { if (/^(aform|lform|cform)$/.test(e.target.id)) onAcctSubmit(e); });
+  /* vista previa del usuario mientras escribe, y borrador por si regresa un paso */
+  document.addEventListener("input", function (e) {
+    var f = e.target.form; if (!f || f.id !== "aform") return;
+    var d = { nombre: f.nombre.value, apellido: f.apellido.value, celular: f.celular.value, correo: f.correo.value, note: f.note ? f.note.value : "" };
+    if (f.dataset.ctx === "book") B.draft = d;
+    var h = $("#uPrev"); if (h) h.innerHTML = prevHTML(d);
+  });
   document.addEventListener("click", function (e) { var c = e.target.closest("#card"); if (c && !e.target.closest("a,button")) c.classList.toggle("flip"); });
 
   /* profundidad: las piezas se mueven distinto con el puntero */
@@ -396,7 +545,8 @@
     });
   }, { passive: true });
   window.addEventListener("hashchange", route);
-  var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(fit, 80); });
+  var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(fit, 80); if (innerWidth > 960) setMenu(false); });
+  window.addEventListener("scroll", function () { var t = $("#top"); if (t) t.classList.toggle("scrolled", window.scrollY > 4); }, { passive: true });
   document.addEventListener("visibilitychange", function () { if (!document.hidden && tab === "cita") syncMine(); });
 
   route();

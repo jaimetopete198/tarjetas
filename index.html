@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Tarjeta digital</title>
-<meta name="description" content="Tarjeta digital: presentación, currículum útil y citas en 4 pasos.">
+<title>Dr. Martin Alexei · Cirujano dentista</title>
+<meta name="description" content="Dr. Martin Alexei, cirujano dentista: presentación, currículum y citas en 4 pasos.">
 <meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-<link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23ddd'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="icon" id="favicon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -51,17 +51,25 @@
 
 <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
 
-<header class="top">
-  <a class="mark" id="mark" href="#/"><i id="markIni"></i><span id="markName"></span></a>
-  <nav class="tabs" id="tabs" role="tablist" aria-label="Secciones"></nav>
-  <button class="btn sm save" id="saveTop" type="button" data-act="save"></button>
+<!-- encabezado: mismo formato que WhiteHarbor (logo a la izquierda, enlaces e ícono a la derecha; en teléfono, ícono y menú de tres rayas) -->
+<header class="top" id="top">
+  <div class="top-in">
+    <a class="logo" id="logo" href="#/" aria-label="Inicio"></a>
+    <div class="hr">
+      <nav class="tabs" id="tabs" role="tablist" aria-label="Secciones"></nav>
+      <button class="acct" id="acct" type="button" data-go="cuenta" aria-label="Mi usuario" title="Mi usuario"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg></button>
+      <button class="burger" id="burger" type="button" data-act="menu" aria-label="Menú" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
 </header>
+<nav class="menu" id="menu" aria-label="Menú" aria-hidden="true"></nav>
 
 <main id="app">
   <section class="panel" id="p-inicio" data-panel="inicio" role="tabpanel" aria-label="Presentación"></section>
   <section class="panel" id="p-cv" data-panel="cv" role="tabpanel" aria-label="Currículum"></section>
   <section class="panel" id="p-cita" data-panel="cita" role="tabpanel" aria-label="Cita"></section>
   <section class="panel" id="p-contacto" data-panel="contacto" role="tabpanel" aria-label="Tarjeta"></section>
+  <section class="panel" id="p-cuenta" data-panel="cuenta" role="tabpanel" aria-label="Mi usuario"></section>
   <section class="panel" id="p-panel" data-panel="panel" role="tabpanel" aria-label="Panel del consultorio"></section>
 </main>
 

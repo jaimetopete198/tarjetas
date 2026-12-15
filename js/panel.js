@@ -27,7 +27,7 @@ window.Panel = (function () {
     var now = Date.now();
     return Promise.all([
       N.rest("GET", "perfiles_duenos?perfil=eq." + q(p.slug) + "&select=perfil"),
-      N.rest("GET", "citas?perfil=eq." + q(p.slug) + "&inicio=gte." + q(iso(now - 45 * 864e5)) + "&order=inicio.asc&limit=1000&select=id,codigo,inicio,fin,servicio,duracion,nombre,telefono,correo,nota,estado,creada"),
+      N.rest("GET", "citas?perfil=eq." + q(p.slug) + "&inicio=gte." + q(iso(now - 45 * 864e5)) + "&order=inicio.asc&limit=1000&select=id,codigo,inicio,fin,servicio,duracion,nombre,usuario,telefono,correo,nota,estado,creada"),
       N.rest("GET", "bloqueos?perfil=eq." + q(p.slug) + "&fin=gte." + q(iso(now)) + "&order=inicio.asc&select=id,inicio,fin,motivo")
     ]).then(function (r) {
       S.owner = (r[0] || []).length > 0; S.citas = r[1] || []; S.bloqueos = r[2] || []; S.loading = false; S.error = S.owner ? "" : "Esta cuenta no administra este perfil.";
@@ -51,7 +51,7 @@ window.Panel = (function () {
         '<a class="btn sm" href="' + wa + '" target="_blank" rel="noopener" aria-label="WhatsApp">' + u.ic("whatsapp") + '</a><button class="link danger" type="button" data-pa="cancel" data-id="' + c.id + '">Cancelar</button>';
     }
     return '<div class="pc"><div class="pc-t"><b>' + T.hhmm(Date.parse(c.inicio), tz()) + '</b><span class="mono">' + c.duracion + ' min</span></div>' +
-      '<div class="pc-m"><b>' + u.esc(c.nombre) + "</b><span>" + u.esc(c.servicio) + '</span><a href="tel:' + u.esc(String(c.telefono).replace(/[^\d+]/g, "")) + '">' + u.esc(c.telefono) + "</a>" + (c.correo ? "<span>" + u.esc(c.correo) + "</span>" : "") + (c.nota ? "<em>“" + u.esc(c.nota) + "”</em>" : "") + "</div>" +
+      '<div class="pc-m"><b>' + u.esc(c.nombre) + (c.usuario ? '<span class="usr">' + u.esc(c.usuario) + "</span>" : "") + "</b><span>" + u.esc(c.servicio) + '</span><a href="tel:' + u.esc(String(c.telefono).replace(/[^\d+]/g, "")) + '">' + u.esc(u.fmtCel ? u.fmtCel(c.telefono) : c.telefono) + "</a>" + (c.correo ? "<span>" + u.esc(c.correo) + "</span>" : "") + (c.nota ? "<em>“" + u.esc(c.nota) + "”</em>" : "") + "</div>" +
       '<div class="pc-a">' + stat(c.estado) + '<div class="pc-b">' + a + "</div></div></div>";
   }
 

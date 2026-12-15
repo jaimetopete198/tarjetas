@@ -7,7 +7,7 @@ Una tarjeta física (con QR o NFC) abre esta web: **presentación**, **currícul
 cd ~/Documents/tarjetas
 python3 -m http.server 8771
 ```
-Abre http://localhost:8771 (cada persona tiene su propia dirección: `#/martinalexei`, `#/abogada`, `#/disenador`).
+Abre http://localhost:8771. Esta página es del **Dr. Martin Alexei** (`only: "martinalexei"` en `window.TARJETAS`): cualquier dirección abre su perfil. Los perfiles `abogada` y `disenador` quedan en `js/profiles.js` solo como plantillas; para usarlos, quita `only`.
 
 ## Archivos
 | Archivo | Qué es |
@@ -22,18 +22,21 @@ Abre http://localhost:8771 (cada persona tiene su propia dirección: `#/martinal
 | `supabase/setup.sql` | Base de datos de la agenda: tablas, reglas de seguridad y funciones |
 | `js/qr.js` | Generador de QR propio (sin librerías); comprobado con lector real hasta 209 caracteres |
 | `css/styles.css` | Diseño |
+| `assets/logo.svg`, `assets/favicon.svg` | Logo de MARTINALEXEI (encabezado) y favicon; se asignan en el perfil con `logo` y `favicon` |
 
 ## Agregar un cliente
 1. En `js/profiles.js` copia un bloque, cambia la clave y `slug`, y llena los datos.
 2. Su tarjeta queda en `…/#/<slug>`; su cita directa en `…/#/<slug>/cita`.
 3. Abre `tarjeta.html#/<slug>` para imprimir su tarjeta física.
 4. Campos vacíos (por ejemplo `whatsapp`) se ocultan solos.
-5. Al entregar, pon `demo:false` en `window.TARJETAS` para ocultar los perfiles de ejemplo, y escribe la dirección pública final en `baseUrl` **antes de imprimir** (el QR queda fijo).
+5. Al entregar, escribe la dirección pública final en `baseUrl` **antes de imprimir** (el QR queda fijo). Si el sitio es de una sola persona, pon su clave en `only`.
 
 ## Qué hace cada parte
+- **Encabezado** (mismo formato que WhiteHarbor): logo a la izquierda; a la derecha los enlaces (el activo subrayado) y el ícono de usuario. En teléfono: logo, ícono y menú de tres rayas con las secciones.
+- **Mi usuario** (ícono del encabezado, `#/<perfil>/cuenta`): login rápido para el paciente con nombre, apellido, celular y correo. El usuario se arma solo: **nombre + 2 primeras letras del apellido** (Ana Pérez → `anape`). Si ya existe, se añade la siguiente letra: `anaper`, `anapere`… y si el apellido se acaba, un número. Con el usuario ya no se vuelven a escribir los datos al agendar.
 - **Presentación**: nombre grande, a qué te dedicas, cifras y accesos rápidos (llamar, WhatsApp, correo, guardar contacto, compartir).
 - **Currículum**: qué hago · dónde estudié · trabajos · empresas con las que he trabajado.
-- **Cita**: servicio → día y hora → tus datos → confirmar. Se agrega al calendario (Google o .ics), se puede reprogramar o cancelar, y con la agenda compartida muestra si el consultorio ya la confirmó.
+- **Cita**: servicio → día y hora → tu usuario (crearlo o confirmar que eres tú) → confirmar. Se agrega al calendario (Google o .ics), se puede reprogramar o cancelar, y con la agenda compartida muestra si el consultorio ya la confirmó.
 - **Panel** (`#/<perfil>/panel`, con cuenta): citas próximas, confirmar, cancelar, bloquear horarios e historial.
 - **Tarjeta**: tarjeta que gira con QR, teléfono/correo/web/dirección (tocar = acción, ícono = copiar), redes y datos de la empresa. "Guardar en mis contactos" descarga un .vcf.
 
@@ -43,7 +46,7 @@ Si no lo conectas (o si falla el internet), la web sigue funcionando: la cita se
 
 **Conectarla (una vez, unos 10 minutos):**
 1. En https://supabase.com crea una cuenta y un proyecto nuevo (plan gratis). Guarda la contraseña de la base.
-2. **SQL Editor > New query**: pega todo `supabase/setup.sql` y dale **Run**. Se puede correr otra vez sin romper nada.
+2. **SQL Editor > New query**: pega todo `supabase/setup.sql` y dale **Run**. Se puede correr otra vez sin romper nada. (Si ya habías corrido una versión anterior de este archivo, vuelve a correrlo completo: reemplaza la función de reservar.)
 3. **Authentication > Users > Add user**: el correo y la contraseña con los que el consultorio entrará a su panel (marca "Auto confirm").
 4. **SQL Editor**: corre el `insert into perfiles_duenos…` del final de `setup.sql`, con ese correo y el nombre del perfil (por ejemplo `martinalexei`). Un correo puede administrar varios perfiles; cada perfil solo ve lo suyo.
 5. **Authentication > Sign In / Providers**: apaga **Allow new users to sign up** (nadie más debe poder crear cuentas).
@@ -53,8 +56,10 @@ Si no lo conectas (o si falla el internet), la web sigue funcionando: la cita se
 **Qué protege la base de datos (comprobado con pruebas):**
 - No se puede apartar una hora que se traslape con otra cita o bloqueo, ni aunque 10 personas la pidan al mismo tiempo.
 - Nombre, teléfono y correo no se pueden leer desde la web pública; solo el dueño del perfil, con su cuenta.
-- Quien pide una cita puede verla, moverla o cancelarla con un código secreto que solo vive en su teléfono.
-- Máximo 3 citas pendientes por teléfono, y solo se aceptan perfiles que ya tienen dueño.
+- Quien pide una cita puede verla, moverla o cancelarla con un secreto que solo vive en su teléfono (en la base solo queda su huella).
+- Usuarios de clientes: la base los asigna (nunca se repiten, ni aunque 8 personas con el mismo nombre se registren a la vez). Los datos de los clientes no se pueden leer desde la web.
+- Volver a entrar en otro teléfono pide **usuario + celular**; tras 5 intentos fallidos se bloquea 15 minutos. Al entrar en otro teléfono, el anterior deja de tener acceso hasta que vuelva a entrar.
+- Máximo 5 usuarios por celular y 3 citas pendientes por celular, y solo se aceptan perfiles que ya tienen dueño.
 - Las horas siempre son las del consultorio (`tz` en el perfil, por defecto Guadalajara), sin importar desde dónde las vea el visitante.
 
 **Dos cosas a tener en cuenta:**
