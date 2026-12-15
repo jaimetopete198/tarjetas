@@ -31,6 +31,7 @@ Abre http://localhost:8771. Esta página es del **Dr. Martin Alexei** (`only: "m
 | `assets/trabajos/` | Fotos verticales (3:4) del carrusel de **Trabajos** del currículum; hoy 5 de muestra |
 | `assets/historias/` | Videos de las historias del carrusel del Perfil. Hoy son 8 de banco libre (Mixkit, licencia libre), pendientes de cambiar por los reels propios; ver «Historias» |
 | `agenda.html`, `css/agenda.css`, `js/agenda.js` | Vista interna del doctor en `/agenda` (Hoy, Mañana, Semana). Solo diseño, con pacientes de ejemplo: todavía no lee la agenda real |
+| `cliente.html`, `css/cliente.css`, `js/cliente.js` | Vista del cliente en `/cliente` (citas pendientes y wallet de tarjetas). Solo diseño, con datos de ejemplo. Usa también `css/agenda.css` |
 | `assets/doctor.jpg` | Foto del doctor en el círculo de la presentación (`photo` en el perfil) |
 
 ## Agregar un cliente

@@ -1,0 +1,51 @@
+/* Vista del cliente: parte de agenda.css y agrega las citas pendientes y la wallet */
+body{padding-bottom:0}
+.toast{bottom:22px}
+.mono{display:grid;place-items:center;background:var(--soft);font-weight:600;font-size:15px}
+.next .when b{font-size:clamp(44px,5vw,62px)}
+
+/* otras citas pendientes */
+.more-list{margin-top:22px}
+.more-list>.k{display:block;color:var(--dim);margin-bottom:4px}
+.ap{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:0 14px;width:100%;text-align:left;padding:14px 0;border-bottom:1px solid var(--line)}
+.ap .d b{display:block;font-size:26px;font-weight:700;letter-spacing:-.06em;line-height:1}
+.ap .d small{font-family:var(--serif);font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--dim);font-weight:600}
+.ap .who b{font-size:16px}
+.ap .tag{font-weight:600;color:var(--text)}
+.ap-more{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0 14px 66px;border-bottom:1px solid var(--line)}
+.ap-more button{border:1px solid var(--line);border-radius:999px;padding:7px 16px;font-size:13px;font-weight:500}
+.ap-more button:hover{border-color:var(--text)}
+
+/* wallet: tarjetas encimadas como en el teléfono, la última queda completa al frente */
+.title{font-size:clamp(34px,3.6vw,48px);font-weight:700;letter-spacing:-.06em;line-height:1.1}
+.hint{color:var(--dim);font-size:14px;margin:4px 0 22px}
+.wallet{container-type:inline-size;max-width:440px;isolation:isolate}
+.card{--h:calc(100cqw / 1.586);position:relative;display:flex;flex-direction:column;justify-content:space-between;width:100%;height:var(--h);padding:19px 22px 20px;border-radius:22px;text-align:left;color:var(--fg);background:var(--bg);
+  box-shadow:0 -10px 24px -18px rgba(17,17,20,.45),inset 0 0 0 1px var(--edge,rgba(255,255,255,.1));
+  transition:transform .45s var(--ease),opacity .35s;animation:deal .6s var(--ease) backwards;animation-delay:calc(var(--i) * 70ms)}
+.card+.card{margin-top:calc(66px - var(--h))}
+@keyframes deal{from{opacity:0;transform:translateY(34px)}}
+@media (hover:hover){ .card:hover{transform:translateY(-14px)} }
+.card:focus-visible{transform:translateY(-14px)}
+.card .hd{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.card .hd b{font-size:18px;font-weight:700;letter-spacing:-.035em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .hd small{font-family:var(--serif);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;opacity:.7;white-space:nowrap}
+.card .ft{display:flex;align-items:flex-end;justify-content:space-between;gap:14px}
+.card .ft p{font-size:13.5px;line-height:1.5;opacity:.72}
+.card .ft p strong{display:block;font-size:15px;font-weight:600;opacity:1}
+.card .pic{width:66px;height:66px;flex:none;border-radius:50%;object-fit:cover;display:grid;place-items:center;font-family:var(--serif);font-size:22px;box-shadow:0 0 0 1px var(--edge,rgba(255,255,255,.22))}
+.card .brand{width:142px;align-self:center;opacity:.92;filter:var(--logo,invert(1))}
+
+.ivory{--bg:linear-gradient(135deg,#fbf8f1,#eee6d6);--fg:#2b2620;--edge:rgba(43,38,32,.12)}
+.sage{--bg:linear-gradient(135deg,#3f5249,#2a3a33);--fg:#fff}
+.slate{--bg:linear-gradient(135deg,#dfe4ea,#c3ccd6);--fg:#1c2430;--edge:rgba(28,36,48,.12)}
+.black{--bg:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,0) 45%),linear-gradient(122deg,#08080a 0%,#0d0c0b 58%,#2a2318 80%,#8a734a 100%);--fg:#fff}
+
+/* al tocarla: la tarjeta sube y las demás se apagan antes de abrir el perfil */
+.wallet.going .card{opacity:.25}
+.wallet.going .card.sel{opacity:1;transform:translateY(-28px) scale(1.03)}
+
+@media (max-width:900px){
+  .wallet{max-width:none}
+  .ag{gap:40px}
+}

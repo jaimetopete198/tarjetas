@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Mis citas y mi wallet</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="css/agenda.css">
+<link rel="stylesheet" href="css/cliente.css">
+</head>
+<body>
+
+<header class="top">
+  <img class="logo" src="assets/logo.svg" alt="MARTINALEXEI">
+  <span class="me mono" aria-label="Mariana">M</span>
+</header>
+
+<main class="ag">
+  <section class="left">
+    <p class="date" id="date"></p>
+    <h1>Hola,<span>Mariana.</span></h1>
+    <p class="sum" id="sum"></p>
+    <div id="next"></div>
+    <div class="more-list" id="list"></div>
+  </section>
+
+  <section class="right">
+    <h2 class="title">Wallet</h2>
+    <p class="hint">Toca una tarjeta para ver su página</p>
+    <div class="wallet" id="wallet"></div>
+  </section>
+</main>
+
+<p class="demo">Vista de muestra: las citas y los otros profesionales son de ejemplo.</p>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/cliente.js"></script>
+</body>
+</html>
