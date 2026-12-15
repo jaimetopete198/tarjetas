@@ -210,11 +210,11 @@
   }
 
   /* Misión y Visión: dos párrafos. El primero, quién soy y qué me apasiona; el segundo, la misión y la visión
-     ("Misión:" y "Visión:" salen en negritas). Sin "about" se ve lo de antes: lo que hago y sus etiquetas. */
+     ("Mi misión" y "Mi visión", o "Misión:" y "Visión:", salen en negritas). Sin "about" se ve lo de antes: lo que hago y sus etiquetas. */
   function mvHTML(d) {
     var A = [].concat(p.about || []).filter(Boolean);
     if (A.length) return '<div class="mv">' + A.map(function (t, i) {
-      return i ? '<p class="mv2"' + d() + ">" + esc(t).replace(/(^|\s)(Misión|Visión):/g, "$1<b>$2:</b>") + "</p>" : '<p class="big"' + d() + ">" + esc(t) + "</p>";
+      return i ? '<p class="mv2"' + d() + ">" + esc(t).replace(/(^|\s)(Misión|Visión):/g, "$1<b>$2:</b>").replace(/(^|\.\s)(Mi misión|Mi visión)(?= es )/g, "$1<b>$2</b>") + "</p>" : '<p class="big"' + d() + ">" + esc(t) + "</p>";
     }).join("") + "</div>";
     return (p.does ? '<p class="big"' + d() + ">" + esc(p.does) + "</p>" : "") +
       ((p.skills || []).length ? '<div class="tags"' + d() + ">" + p.skills.map(function (s) { return "<span>" + esc(s) + "</span>"; }).join("") + "</div>" : "");

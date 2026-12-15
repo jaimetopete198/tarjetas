@@ -23,14 +23,14 @@ window.PROFILES = {
       { k: "globe", label: "Sitio web", handle: "martinalexei", url: "https://jaimetopete198.github.io/martinalexei/" }
     ],
     business: [["Empresa", "MARTINALEXEI Odontología"], ["Giro", "Salud dental estética"], ["Cédula", "0000000"], ["Dirección", "Av. Ejemplo 123, Guadalajara"], ["Horario", "Lun–Vie 9–14 h y 16–18 h · Sáb 9–14 h"]],
-    stats: [["7+", "años"], ["100+", "tratamientos"], ["4.9", "en Google"]],
+    stats: [["7+", "años"], ["1000+", "tratamientos"], ["4.9", "en Google"]],
     does: "Diseño sonrisas con tecnología digital: blanqueamiento, carillas, ortodoncia invisible e implantes.",
     skills: ["Estética dental", "Ortodoncia invisible", "Implantes", "Urgencias"],
-    /* Misión y Visión: dos párrafos breves. El primero, quién soy y qué me apasiona (más profesional y apasionado). El segundo, la misión y la visión
-       ("Misión:" y "Visión:" salen en negritas). OJO: son textos de MUESTRA, se cambian por los del doctor. */
+    /* Misión y Visión: dos párrafos breves. El primero, quién soy y qué me apasiona. El segundo, la misión y la visión
+       («Mi misión» y «Mi visión», o «Misión:» y «Visión:», salen en negritas). Textos REALES, dados por el doctor el 15 dic 2026. */
     about: [
-      "Soy cirujano dentista con especialidad en rehabilitación oral. Me apasiona devolverle a cada persona una sonrisa sana, natural y segura, y lo hago con tecnología digital, planeación a la medida y un trato cercano. Para mí, cada tratamiento es una historia que merece cuidarse.",
-      "Misión: ofrecer atención dental estética y de calidad, con honestidad y calidez, para que cada paciente se sienta en confianza desde su primera cita. Visión: ser la clínica de referencia en Guadalajara para quien quiere cuidar su sonrisa toda la vida."
+      "Mi pasión por la odontología nace de comprender el valor de una sonrisa. Integro experiencia clínica, tecnología avanzada y atención personalizada para preservar la salud, recuperar la funcionalidad y transformar sonrisas con naturalidad.",
+      "Mi misión es brindar una atención odontológica basada en la excelencia, la confianza y la ética profesional. Mi visión es contribuir a una odontología más humana, innovadora y comprometida con el bienestar de cada paciente."
     ],
     /* Formación: una línea de tiempo (se ordena sola por año). "kind" (opcional) es una etiqueta chica arriba del año, por ejemplo kind: "Posgrado". */
     studies: [
