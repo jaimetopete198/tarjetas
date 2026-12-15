@@ -290,7 +290,9 @@ a{color:inherit;text-decoration:none}
 .day[aria-pressed="true"]{background:var(--text);color:#fff;transform:scale(1.1)}
 .day[aria-pressed="true"] small{color:rgba(255,255,255,.65)}
 .day.ghost{pointer-events:none;opacity:max(.07,calc((1 - var(--k,0) * .2) * .55))} /* relleno de los extremos: se ve pero no se elige */
-.month{display:block;margin:0 0 2px;text-align:center;font-family:var(--serif);font-style:italic;font-size:16px;color:var(--text)}
+.month{display:block;margin:0 0 6px;text-align:center}
+.month b{display:block;font-size:21px;font-weight:700;letter-spacing:-.04em;line-height:1.2}
+.month small{display:block;margin-top:4px;font-size:13px;color:var(--dim)}
 .tbox{margin-top:clamp(12px,2.4vh,22px)}
 /* horas: todas en orden, en filas parejas y centradas (el ancho de cada una lo reparte app.js) */
 .times{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 auto}
@@ -549,3 +551,28 @@ a.crow:hover,button.crow:hover{background:rgba(255,255,255,.85);transform:transl
   .chip span{font-size:8.5px}
   .chip.c1{left:-22%;top:12%} .chip.c2{right:-31%;top:58%;padding:8px 11px} .chip.c3{left:-18%;bottom:-2%;padding:8px 11px}
 }
+
+/* Nueva Cita: todo centrado y alineado al ancho de la tarjeta */
+#p-cita .bh{text-align:center}
+#p-cita .bf,#p-cita .bf:has(> :only-child){justify-content:center}
+#p-cita .bf .btn{min-width:172px}
+@media (max-width:640px){ #p-cita .bf .btn{min-width:0;flex:1 1 0;padding-left:12px;padding-right:12px} }
+#p-cita .day small{font-family:var(--sans);letter-spacing:.1em}
+#p-cita .btn.main:disabled{opacity:1;background:#ededf0;color:#a4a4ad;text-shadow:none}
+#p-cita .mid{width:100%}
+#p-cita .times{width:100%}
+@media (min-width:641px){
+  #p-cita .dcar{gap:12px}
+  #p-cita .dnav{width:42px;height:42px}
+  #p-cita .dtrack{gap:10px}
+  /* cinco días completos a la vista, repartidos según el ancho de la tarjeta */
+  #p-cita .dview{container-type:inline-size;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+  #p-cita .day{width:clamp(60px,calc((100cqw - 40px) / 5.3),92px);padding:17px 0 15px;border-radius:22px}
+  #p-cita .day small{font-size:11px}
+  #p-cita .day b{font-size:30px;margin-top:3px}
+  #p-cita .tbox{margin-top:clamp(18px,3.2vh,30px)}
+  #p-cita .time{padding:15px 0;border-radius:16px;font-size:15.5px;font-weight:600;letter-spacing:-.02em}
+}
+#p-cita .hint{text-align:center}
+#p-cita .cons .chk{justify-content:center}
+#p-cita .sw{text-align:center;margin-top:12px}

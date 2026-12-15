@@ -508,13 +508,15 @@
   function availDays(dur) { var out = [], c = slotCtx(); for (var i = 0; i < (p.ahead || 28) && out.length < 60; i++) { var d = dayObj(i); if (slotsFor(d, dur, c).length) out.push(d); } return out; }
   function dayFromKey(k) { var q = k.split("-"), a = T.addDays(+q[0], +q[1], +q[2], 0); return { y: a.y, m: a.m, d: a.d, wd: a.wd, k: k }; }
   function monthOf(d) { return cap(T.dayText(d.y, d.m, d.d, { month: "long", year: "numeric" })); }
+  /* mes arriba y, en chico, la zona horaria */
+  function monthHTML(m) { return "<b>" + esc(m) + "</b>" + (city() ? "<small>Hora de " + esc(city()) + "</small>" : ""); }
   function timesHTML(day, dur) {
     return '<div class="times" id="times">' + slotsFor(day, dur).map(function (ms) { return '<button type="button" class="time" data-act="time" data-v="' + ms + '" aria-pressed="' + (B.when === ms) + '">' + T.hhmm(ms, tz()) + "</button>"; }).join("") + "</div>";
   }
   /* reparte las horas en filas parejas y centradas: 7 horas van en una fila; en un teléfono, 4 y 3 */
   function timesFit() {
     var bx = $("#times"), W = bx ? bx.parentElement.clientWidth : 0, n = bx ? bx.children.length : 0; if (!W || !n) return;
-    var G = 8, per = Math.max(1, Math.floor((W + G) / (62 + G))), rows = Math.ceil(n / per), cols = Math.ceil(n / rows), w = Math.min(92, Math.floor((W - (cols - 1) * G) / cols));
+    var G = 8, per = Math.max(1, Math.floor((W + G) / (62 + G))), rows = Math.ceil(n / per), cols = Math.ceil(n / rows), w = Math.min(124, Math.floor((W - (cols - 1) * G) / cols));
     bx.style.setProperty("--tw", w + "px"); bx.style.maxWidth = (cols * w + (cols - 1) * G) + "px";
   }
 
@@ -532,7 +534,7 @@
     tl.forEach(function (b, j) { b.tabIndex = j === i ? 0 : -1; });
     if (pv) pv.disabled = i <= 0;
     if (nx) nx.disabled = i >= tl.length - 1;
-    if (mo && tl[i]) mo.textContent = tl[i].dataset.m + (city() ? " · hora de " + city() : "");
+    if (mo && tl[i]) mo.innerHTML = monthHTML(tl[i].dataset.m);
   }
   function carGo(k) {
     var tl = dTiles(), i = tl.findIndex(function (b) { return b.dataset.v === k; }); if (i < 0) return;
@@ -644,7 +646,7 @@
         function ghost(a, k) { return '<span class="day ghost" aria-hidden="true" style="--k:' + k + '"><small>' + T.dayText(a.y, a.m, a.d, { weekday: "short" }).replace(".", "") + "</small><b>" + a.d + "</b></span>"; }
         for (var g = 3; g >= 1; g--) pre += ghost(T.addDays(days[0].y, days[0].m, days[0].d, -g), g + si);
         for (g = 1; g <= 3; g++) post += ghost(T.addDays(days[days.length - 1].y, days[days.length - 1].m, days[days.length - 1].d, g), g + days.length - 1 - si);
-        html = head("¿Cuándo te viene bien?") + '<div class="mid"><span class="month" id="month">' + esc(monthOf(day) + (city() ? " · hora de " + city() : "")) + "</span>" +
+        html = head("¿Cuándo te viene bien?") + '<div class="mid"><span class="month" id="month">' + monthHTML(monthOf(day)) + "</span>" +
           '<div class="dcar" id="dcar"><button type="button" class="dnav prev" data-act="dprev" aria-label="Día anterior"' + (si ? "" : " disabled") + ">" + ic("chev") + "</button>" +
           '<div class="dview" id="dview"><div class="dtrack" id="dtrack" role="group" aria-label="Días disponibles">' + pre + days.map(function (d, i) { return '<button type="button" class="day" data-act="day" data-v="' + d.k + '" data-m="' + esc(monthOf(d)) + '" style="--k:' + Math.abs(i - si) + '" tabindex="' + (i === si ? 0 : -1) + '" aria-pressed="' + (i === si) + '"><small>' + T.dayText(d.y, d.m, d.d, { weekday: "short" }).replace(".", "") + "</small><b>" + d.d + "</b></button>"; }).join("") + post + "</div></div>" +
           '<button type="button" class="dnav next" data-act="dnext" aria-label="Día siguiente"' + (si < days.length - 1 ? "" : " disabled") + ">" + ic("chev") + "</button></div>" +
