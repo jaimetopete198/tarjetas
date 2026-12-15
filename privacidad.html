@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!--
+  AVISO DE PRIVACIDAD · BORRADOR.
+  Revísalo con un abogado antes de mostrárselo a pacientes: los datos de salud son datos sensibles.
+  Los datos del consultorio (nombre, domicilio, correo) salen de js/profiles.js.
+  Si cambias el texto, cambia también "avisoVersion" en js/profiles.js (la base guarda qué versión aceptó cada cliente).
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<title>Aviso de privacidad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="css/styles.css">
+<style>
+  body.pv{background:#fff}
+  .pv-wrap{max-width:46rem;margin:0 auto;padding:clamp(28px,7vh,72px) var(--pad) clamp(48px,10vh,110px)}
+  .pv-back{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--dim);margin-bottom:clamp(26px,6vh,56px)}
+  .pv-back:hover{color:var(--text)}
+  .pv h1{font-family:var(--serif);font-weight:500;font-size:clamp(38px,6vw,64px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px}
+  .pv h1 em{font-style:italic;color:var(--dim)}
+  .pv-sub{color:var(--dim);font-size:15px;margin-bottom:clamp(26px,5vh,48px)}
+  .pv section{padding:clamp(18px,3vh,26px) 0;border-top:1px solid var(--line)}
+  .pv h2{font-family:var(--serif);font-weight:500;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:10px}
+  .pv p{font-size:15.5px;line-height:1.65;color:#2b2b31;letter-spacing:-.005em}
+  .pv p+p{margin-top:10px}
+  .pv a.u{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line2)}
+  .pv a.u:hover{text-decoration-color:var(--text)}
+  .pv-ver{margin-top:clamp(26px,5vh,44px);font-size:12.5px;color:var(--dim2)}
+</style>
+</head>
+<body class="pv">
+<main class="pv-wrap" id="pv"><noscript><p>Para ver el aviso de privacidad activa JavaScript o escribe al consultorio.</p></noscript></main>
+<script src="js/profiles.js"></script>
+<script>
+(function () {
+  "use strict";
+  var P = window.PROFILES || {}, CFG = window.TARJETAS || {};
+  var q = new URLSearchParams(location.search).get("p");
+  var slug = (q && P[q] && (!CFG.only || CFG.only === q)) ? q : (CFG.only || CFG.default || Object.keys(P)[0]);
+  var p = P[slug]; if (!p) return;
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var av = CFG.avisos || [], nube = !!(CFG.cloud && CFG.cloud.url && CFG.cloud.key);
+  var mail = p.email ? '<a class="u" href="mailto:' + esc(p.email) + '">' + esc(p.email) + "</a>" : "el consultorio";
+  var ver = CFG.avisoVersion || "";
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ver), meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  var fecha = m ? (+m[3]) + " de " + meses[+m[2] - 1] + " de " + m[1] : "";
+
+  /* proveedores que de verdad se usan (solo se nombran los que están encendidos) */
+  var prov = ["GitHub Pages (el alojamiento de esta página)"];
+  if (nube) prov.push("Supabase (la base de datos de la agenda)");
+  if (av.indexOf("correo") >= 0) prov.push("Resend (el envío de correos)");
+  if (av.indexOf("whatsapp") >= 0) prov.push("WhatsApp de Meta (el envío de mensajes)");
+
+  var S = [];
+  S.push(["Quién es responsable de tus datos",
+    "<p>" + esc(p.name) + ", " + esc(String(p.role || "").toLowerCase()) + (p.address ? ", con domicilio en " + esc(p.address) : "") + ", es responsable de tratar tus datos personales.</p>" +
+    "<p>Puedes escribirle a " + mail + (p.phone ? " o llamar al " + esc(p.phone) : "") + ".</p>"]);
+  S.push(["Qué datos recabamos",
+    "<p>Al crear tu usuario y agendar una cita: tu nombre y apellido, tu celular, tu correo, el servicio que elegiste, la fecha y la hora, y la nota que decidas escribir (es opcional).</p>" +
+    "<p>Tu usuario se arma con tu nombre y apellido. En tu teléfono se guarda un código secreto que te deja ver, mover o cancelar tu cita. En nuestra base solo queda su huella, no el código.</p>"]);
+  S.push(["Datos sensibles",
+    "<p>El servicio dental que eliges, o lo que escribas en la nota, puede revelar información sobre tu salud, y la ley la considera un dato sensible. La usamos únicamente para atender tu cita. Escribe en la nota solo lo necesario.</p>" +
+    "<p>Al aceptar este aviso das tu consentimiento expreso para ese tratamiento.</p>"]);
+  S.push(["Para qué usamos tus datos",
+    "<p>Para agendar, confirmar, mover y cancelar tu cita, para contactarte por teléfono, WhatsApp o correo sobre ella, y para llevar la agenda del consultorio.</p>" +
+    "<p>No los usamos para publicidad y no los vendemos.</p>"]);
+  if (av.length) S.push(["Avisos de tu cita (opcionales)",
+    "<p>Si lo marcas al crear tu usuario, te mandamos " + (av.length > 1 ? "por correo o por WhatsApp" : av[0] === "correo" ? "por correo" : "por WhatsApp") +
+    " la confirmación de tu solicitud, los cambios, la cancelación y un recordatorio un día antes de tu cita.</p>" +
+    "<p>Puedes activarlos o quitarlos cuando quieras desde «Mi usuario». Sin ellos puedes agendar igual.</p>"]);
+  S.push(["Con quién se comparten",
+    "<p>Para que el servicio funcione usamos proveedores que guardan o procesan datos solo por nuestra cuenta: " + prov.map(esc).join(", ") + ".</p>" +
+    "<p>Algunos de ellos guardan información fuera de México. Fuera de estos casos, no compartimos tus datos con nadie salvo que una autoridad lo exija.</p>"]);
+  S.push(["Tus derechos",
+    "<p>Puedes acceder a tus datos, corregirlos, pedir que los cancelemos, oponerte a su uso y retirar tu consentimiento. Escríbenos a " + mail + " con tu nombre y celular y te respondemos en un plazo razonable.</p>" +
+    "<p>Si crees que no atendimos un derecho, puedes acudir a la autoridad de protección de datos personales.</p>"]);
+  S.push(["Cuánto tiempo los guardamos",
+    "<p>Mientras sigas siendo paciente y durante el tiempo que la ley pida conservar la información de las citas. Si quieres que los borremos, pídelo y lo hacemos en cuanto la ley lo permita.</p>"]);
+  S.push(["Cambios a este aviso",
+    "<p>Si cambia, publicaremos aquí la nueva versión con su fecha. Si el cambio afecta cómo usamos tus datos, te pediremos aceptarlo de nuevo.</p>"]);
+
+  document.title = "Aviso de privacidad · " + p.name;
+  document.getElementById("pv").innerHTML =
+    '<a class="pv-back" href="./#/' + encodeURIComponent(slug) + '"><svg class="i" aria-hidden="true" viewBox="0 0 24 24" style="width:1.1em;height:1.1em;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"><path d="M19 12H5m5-5-5 5 5 5"/></svg> Volver</a>' +
+    "<h1>Aviso de <em>privacidad.</em></h1><p class=\"pv-sub\">" + esc(p.name) + " · " + esc(p.role) + "</p>" +
+    S.map(function (s) { return "<section><h2>" + esc(s[0]) + "</h2>" + s[1] + "</section>"; }).join("") +
+    (ver ? '<p class="pv-ver">Versión ' + esc(ver) + (fecha ? " · " + esc(fecha) : "") + "</p>" : "");
+})();
+</script>
+</body>
+</html>

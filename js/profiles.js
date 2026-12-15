@@ -165,5 +165,12 @@ window.PROFILES = {
    cloud:   agenda compartida (Supabase). Llena url y key (la llave PÚBLICA,
             "anon" o "publishable"; nunca la "service_role"). Vacío = la
             cita se guarda solo en el teléfono de quien la pide.
+   avisos:  canales de aviso que YA funcionan: [] (ninguno), ["correo"] o
+            ["correo", "whatsapp"]. Solo con esos se le ofrece al cliente que
+            le avisen de su cita. Déjalo vacío hasta que el envío esté listo
+            (ver supabase/LEEME.md); si no, el cliente pediría un aviso que
+            nunca llega.
+   avisoVersion: versión del aviso de privacidad (privacidad.html). Cámbiala
+            cada vez que cambies ese texto: la base guarda cuál aceptó cada cliente.
    ============================================================ */
-window.TARJETAS = { baseUrl: "", demo: false, default: "martinalexei", only: "martinalexei", cloud: { url: "", key: "" } };
+window.TARJETAS = { baseUrl: "", demo: false, default: "martinalexei", only: "martinalexei", cloud: { url: "", key: "" }, avisos: [], avisoVersion: "2026-12-15" };

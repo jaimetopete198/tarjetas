@@ -21,6 +21,9 @@
   var ALIAS = { inicio: "perfil", cv: "perfil" }; /* direcciones anteriores */
   var p = null, tab = "perfil", cvSel = "mision", stSel = "contacto";
   var B = {}; /* estado de la cita en curso */
+  /* avisos por mensaje: solo se ofrecen con agenda compartida y con los canales que el consultorio ya tiene listos
+     (window.TARJETAS.avisos = ["correo", "whatsapp"]). avisoVersion = versión del aviso de privacidad que se acepta. */
+  var AV = CLOUD ? (CFG.avisos || []) : [], AVISO_V = CFG.avisoVersion || "1";
 
   /* ---------- utilidades ---------- */
   function store(k, v) { try { if (v === undefined) { var r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
@@ -61,7 +64,7 @@
 
   /* ---------- usuario del cliente (login rápido) ---------- */
   var PART = /^(de|del|la|las|los|el|y|e|san|santa|van|von|da|di|do|dos|das|le)$/;
-  var ACCT_ERR = { datos: "Revisa tus datos.", limite: "Ese celular ya tiene 5 usuarios aquí. Entra con uno de ellos.", bloqueado: "Demasiados intentos. Prueba de nuevo en 15 minutos.", credenciales: "Usuario o celular incorrectos.", token: "Inténtalo de nuevo." };
+  var ACCT_ERR = { datos: "Revisa tus datos.", limite: "Ese celular ya tiene 5 usuarios aquí. Entra con uno de ellos.", bloqueado: "Demasiados intentos. Prueba de nuevo en 15 minutos.", credenciales: "Usuario o celular incorrectos.", token: "Inténtalo de nuevo.", privacidad: "Acepta el aviso de privacidad para continuar." };
   function plain(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
   function letters(s) { return plain(s).replace(/[^a-z]/g, ""); }
   /* mismo criterio que la base de datos: primer nombre + 2 primeras letras del apellido (sin "de", "la"…) */
@@ -72,27 +75,33 @@
   }
   function userBase(nombre, apellido) { var u = parts(nombre, apellido); return u.n + u.l.slice(0, 2); }
   function fmtCel(c) { var d = digits(c); if (/^521\d{10}$/.test(d)) d = d.slice(3); else if (/^52\d{10}$/.test(d)) d = d.slice(2); return d.length === 10 ? d.replace(/(\d{2})(\d{4})(\d{4})/, "$1 $2 $3") : String(c || ""); }
-  function acct() { return store("tarjetas:cuenta:" + p.slug); }
+  /* una cuenta hecha antes del aviso de privacidad no guarda su permiso: con la agenda en la nube se vuelve a pedir
+     (el formulario sale con sus datos, solo falta marcar la casilla). Sin nube no cambia nada. */
+  function oldAcct() { var a = store("tarjetas:cuenta:" + p.slug); return (CLOUD && a && !a.cloud && !a.priv) ? a : null; }
+  function acct() { return oldAcct() ? null : store("tarjetas:cuenta:" + p.slug); }
+  function oldForm() { var a = oldAcct(); return a ? { nombre: a.nombre, apellido: a.apellido, celular: a.celular, correo: a.correo } : {}; }
   function saveAcct(a) { store("tarjetas:cuenta:" + p.slug, a); drawAcct(); }
   function drawAcct() {
     var a = acct(), b = $("#acct"); if (!b) return;
     b.classList.toggle("on", !!a); b.setAttribute("aria-label", a ? "Mi usuario: " + a.usuario : "Crear usuario o entrar");
   }
   function acctForm(a, note) { return { name: a.nombre + " " + a.apellido, phone: fmtCel(a.celular), email: a.correo, usuario: a.usuario, note: note || "" }; }
-  function acctFrom(r, token) { return { usuario: r.usuario, nombre: r.nombre, apellido: r.apellido, celular: r.celular, correo: r.correo, token: token, cloud: true, nuevo: r.nuevo, citas: r.citas || [] }; }
+  function acctFrom(r, token) { return { usuario: r.usuario, nombre: r.nombre, apellido: r.apellido, celular: r.celular, correo: r.correo, token: token, cloud: true, nuevo: r.nuevo, priv: !!r.privacidad, avc: !!r.avisos_correo, avw: !!r.avisos_whatsapp, citas: r.citas || [] }; }
   function checkAcct(v) {
     var u = parts(v.nombre, v.apellido);
     if (u.n.length < 2) return "Escribe tu nombre.";
     if (u.l.length < 2) return "Escribe tu apellido.";
     if (digits(v.celular).length < 8) return "Revisa tu celular: mínimo 8 dígitos.";
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.correo)) return "Revisa tu correo.";
+    if (!v.priv) return "Acepta el aviso de privacidad para continuar.";
     return "";
   }
   /* crea el usuario: en la nube si hay agenda compartida; si no, solo en este dispositivo */
   function registerAcct(v) {
-    var token = newToken(), loc = { usuario: userBase(v.nombre, v.apellido), nombre: v.nombre, apellido: v.apellido, celular: v.celular, correo: v.correo, token: token, cloud: false, nuevo: true };
+    var token = newToken(), loc = { usuario: userBase(v.nombre, v.apellido), nombre: v.nombre, apellido: v.apellido, celular: v.celular, correo: v.correo, token: token, cloud: false, nuevo: true, priv: !!v.priv, avc: !!v.avc, avw: !!v.avw };
     if (!CLOUD || B.offline) return Promise.resolve(loc);
-    return N.rpc("cliente_registrar", { p_perfil: p.slug, p_nombre: v.nombre, p_apellido: v.apellido, p_celular: v.celular, p_correo: v.correo, p_token: token }).then(function (r) {
+    return N.rpc("cliente_registrar", { p_perfil: p.slug, p_nombre: v.nombre, p_apellido: v.apellido, p_celular: v.celular, p_correo: v.correo, p_token: token,
+      p_privacidad: !!v.priv, p_aviso_version: AVISO_V, p_avisos_correo: !!v.avc, p_avisos_whatsapp: !!v.avw }).then(function (r) {
       if (r && r.ok) return acctFrom(r, token);
       if (r && r.error === "perfil") { B.offline = true; return loc; }
       throw new Error(ACCT_ERR[r && r.error] || "No pudimos crear tu usuario. Inténtalo de nuevo.");
@@ -124,7 +133,7 @@
   /* si el usuario se creó sin conexión, súbelo a la agenda antes de reservar */
   function ensureCloudAcct() {
     var a = acct(); if (!CLOUD || B.offline || !a || a.cloud) return Promise.resolve(a);
-    return registerAcct({ nombre: a.nombre, apellido: a.apellido, celular: a.celular, correo: a.correo }).then(function (n) { applyAcct(n); return acct(); }, function () { return a; });
+    return registerAcct({ nombre: a.nombre, apellido: a.apellido, celular: a.celular, correo: a.correo, priv: a.priv, avc: a.avc, avw: a.avw }).then(function (n) { applyAcct(n); return acct(); }, function () { return a; });
   }
   function doLogout() { var m = mine(); if (m && m.cloud) saveMine(null); saveAcct(null); renderBook(); }
 
@@ -650,7 +659,7 @@
         html = head("¿Eres tú?") + '<div class="acard"><span class="av">' + esc((ac.nombre[0] || "") + (ac.apellido[0] || "")).toUpperCase() + '</span><div><span class="mono">Tu usuario</span><b>' + esc(ac.usuario) + "</b><small>" + esc(ac.nombre + " " + ac.apellido) + " · " + esc(fmtCel(ac.celular)) + '</small></div><button class="link" type="button" data-act="notme">No soy yo</button></div>' +
           '<form id="cform" novalidate><label class="fld"><span class="mono">Algo que deba saber (opcional)</span><textarea name="note" rows="2" placeholder="Motivo, dudas, preferencias…">' + esc(f.note || "") + "</textarea></label>" +
           '<div class="err" id="err" role="alert"></div><div class="bf">' + back() + '<button class="btn main" type="submit">Continuar ' + ic("arrow") + "</button></div></form>";
-      } else html = B.login ? loginFormHTML("book", B.loginData) : accFormHTML("book", B.draft || {});
+      } else html = B.login ? loginFormHTML("book", B.loginData) : accFormHTML("book", B.draft || oldForm());
     } else {
       var v = svc(), f2 = B.form, old = mine(), lock = B.editing && old && old.cloud; /* al mover una cita de la nube solo cambia la hora */
       html = head("Revisa y confirma") + '<dl class="sum">' +
@@ -710,9 +719,23 @@
       '<div class="two"><label class="fld"><span class="mono">Celular</span><input name="celular" type="tel" autocomplete="tel" inputmode="tel" value="' + esc(f.celular || "") + '" placeholder="33 0000 0000"></label>' +
       '<label class="fld"><span class="mono">Correo</span><input name="correo" type="email" autocomplete="email" value="' + esc(f.correo || "") + '" placeholder="tu@correo.com"></label></div>' +
       (book ? '<label class="fld"><span class="mono">Algo que deba saber (opcional)</span><textarea name="note" rows="2" placeholder="Motivo, dudas, preferencias…">' + esc(f.note || "") + "</textarea></label>" : "") +
-      '<p class="hint" id="uPrev">' + prevHTML(f) + '</p><div class="err" id="aerr" role="alert"></div>' +
+      '<p class="hint" id="uPrev">' + prevHTML(f) + "</p>" + consentHTML(f) + '<div class="err" id="aerr" role="alert"></div>' +
       '<div class="bf">' + (book ? back() : "") + '<button class="btn main" type="submit">' + (book ? "Crear usuario " : "Crear mi usuario ") + ic("arrow") + "</button></div>" +
       (CLOUD && book ? '<div class="sw"><button class="link" type="button" data-act="haveuser">Ya tengo usuario</button></div>' : "") + "</form>";
+  }
+  /* aviso de privacidad (obligatorio) y avisos de la cita (opcionales, solo los canales que el consultorio ya tiene listos) */
+  function privHref() { return "privacidad.html?p=" + encodeURIComponent(p.slug); }
+  function avisosHTML(f) {
+    return (AV.indexOf("correo") >= 0 ? '<label class="chk"><input type="checkbox" name="avc"' + (f.avc ? " checked" : "") + "><span>Avisarme de mi cita por correo.</span></label>" : "") +
+      (AV.indexOf("whatsapp") >= 0 ? '<label class="chk"><input type="checkbox" name="avw"' + (f.avw ? " checked" : "") + "><span>Avisarme de mi cita por WhatsApp.</span></label>" : "");
+  }
+  function consentHTML(f) {
+    f = f || {};
+    return '<div class="cons"><label class="chk"><input type="checkbox" name="priv"' + (f.priv ? " checked" : "") + '><span>Acepto el <a class="link" href="' + privHref() + '" target="_blank" rel="noopener">aviso de privacidad</a>.</span></label>' + avisosHTML(f) + "</div>";
+  }
+  function prefsHTML(a) {
+    if (!CLOUD || !a.cloud || !AV.length) return "";
+    return '<form id="pform" class="prefs" novalidate><span class="mono">Avisos de mi cita</span><div class="cons">' + avisosHTML(a) + '</div><div class="err" id="perr" role="alert"></div><div class="send"><button class="btn sm" type="submit">Guardar avisos</button></div></form>';
   }
   function prevHTML(f) { var u = userBase((f && f.nombre) || "", (f && f.apellido) || ""); return u.length >= 4 ? "Tu usuario será: <b>" + esc(u) + "</b>" : "Tu usuario se arma solo con tu nombre y las 2 primeras letras de tu apellido."; }
   function loginFormHTML(ctx, f) {
@@ -732,21 +755,22 @@
       left = '<div class="rv" style="--d:0"><h2 class="h2">Hola,<br><em>' + esc(a.nombre.split(" ")[0]) + '.</em></h2><p class="note">Con tu usuario agendas más rápido y ves tu cita desde cualquier teléfono.</p></div>';
       body = '<span class="mono">Tu usuario</span><b class="uname">' + esc(a.usuario) + "</b>" +
         '<dl class="sum"><div><dt class="mono">Nombre</dt><dd>' + esc(a.nombre + " " + a.apellido) + '</dd></div><div><dt class="mono">Celular</dt><dd>' + esc(fmtCel(a.celular)) + '</dd></div><div><dt class="mono">Correo</dt><dd>' + esc(a.correo) + "</dd></div></dl>" +
-        '<div class="send"><button class="btn main" type="button" data-go="cita">' + ic("calendar") + (m ? " Ver mi cita" : " Agendar cita") + '</button></div><div class="sw"><button class="link danger" type="button" data-act="logout">Cerrar sesión</button></div>' +
+        prefsHTML(a) + '<div class="send"><button class="btn main" type="button" data-go="cita">' + ic("calendar") + (m ? " Ver mi cita" : " Agendar cita") + '</button></div><div class="sw"><button class="link danger" type="button" data-act="logout">Cerrar sesión</button><a class="link" href="' + privHref() + '" target="_blank" rel="noopener">Aviso de privacidad</a></div>' +
         (a.cloud || !CLOUD ? "" : '<p class="dim" style="font-size:13px;margin-top:14px">Se creó sin conexión: queda guardado en este teléfono y se sube a la agenda con tu próxima cita.</p>');
     } else {
       left = '<div class="rv" style="--d:0"><h2 class="h2">Entra<br><em>en un minuto.</em></h2><p class="note">Nombre, apellido, celular y correo. Tu usuario se arma solo.</p></div>';
-      body = (CLOUD ? '<div class="stabs" role="tablist"><button type="button" role="tab" data-ac="nuevo" aria-selected="' + (AC === "nuevo") + '">Soy nuevo</button><button type="button" role="tab" data-ac="entrar" aria-selected="' + (AC === "entrar") + '">Ya tengo usuario</button></div>' : "") + ((CLOUD && AC === "entrar") ? loginFormHTML("cuenta") : accFormHTML("cuenta", {}));
+      body = (CLOUD ? '<div class="stabs" role="tablist"><button type="button" role="tab" data-ac="nuevo" aria-selected="' + (AC === "nuevo") + '">Soy nuevo</button><button type="button" role="tab" data-ac="entrar" aria-selected="' + (AC === "entrar") + '">Ya tengo usuario</button></div>' : "") + ((CLOUD && AC === "entrar") ? loginFormHTML("cuenta") : accFormHTML("cuenta", oldForm()));
     }
     el.innerHTML = '<div class="book">' + left + '<div class="book-r glass rv" style="--d:2" id="acBody">' + body + "</div></div>";
   }
   function onAcctSubmit(e) {
     e.preventDefault();
     var f = e.target, ctx = f.dataset.ctx;
+    if (f.id === "pform") return onPrefs(f);
     if (f.id === "cform") { B.form = acctForm(acct(), f.note.value.trim()); B.err = ""; B.step = 4; return bookSwap(); }
     var err = $("#aerr"), btn = $("button[type=submit]", f), run, sugg = "";
     if (f.id === "aform") {
-      var v = { nombre: f.nombre.value.trim(), apellido: f.apellido.value.trim(), celular: f.celular.value.trim(), correo: f.correo.value.trim() }, bad = checkAcct(v);
+      var v = { nombre: f.nombre.value.trim(), apellido: f.apellido.value.trim(), celular: f.celular.value.trim(), correo: f.correo.value.trim(), priv: f.priv.checked, avc: !!(f.avc && f.avc.checked), avw: !!(f.avw && f.avw.checked) }, bad = checkAcct(v);
       if (bad) { err.textContent = bad; return; }
       sugg = userBase(v.nombre, v.apellido); run = registerAcct(v);
     } else {
@@ -761,6 +785,18 @@
       toast(!isReg ? "Listo, entraste como " + a.usuario : (wasNew === false ? "Qué bueno verte de nuevo. Tu usuario: " + a.usuario : (a.usuario !== sugg ? sugg + " ya existía. Tu usuario es " + a.usuario : "Tu usuario: " + a.usuario)));
       if (ctx === "book") { B.form = acctForm(a, note); B.err = ""; B.login = false; B.draft = null; B.step = 4; bookSwap(); } else renderCuenta();
     }, function (er) { btn.disabled = false; err.textContent = (er && er.message) || "No pudimos continuar. Inténtalo de nuevo."; });
+  }
+  /* "Mi usuario": cambiar los avisos de la cita (la base descarta lo pendiente de lo que se quite) */
+  function onPrefs(f) {
+    var a = acct(), btn = $("button[type=submit]", f), err = $("#perr", f);
+    if (!a || !a.cloud) return;
+    btn.disabled = true; err.textContent = "";
+    N.rpc("cliente_preferencias", { p_perfil: p.slug, p_usuario: a.usuario, p_token: a.token, p_avisos_correo: !!(f.avc && f.avc.checked), p_avisos_whatsapp: !!(f.avw && f.avw.checked) }).then(function (r) {
+      btn.disabled = false;
+      if (r && r.ok) { a.avc = !!r.avisos_correo; a.avw = !!r.avisos_whatsapp; saveAcct(a); toast("Avisos guardados"); }
+      else if (r && r.error === "cliente") err.textContent = "Tu sesión se cerró en este teléfono. Entra de nuevo con tu usuario.";
+      else err.textContent = "No pudimos guardar. Inténtalo de nuevo.";
+    }, function () { btn.disabled = false; err.textContent = "Sin conexión. Inténtalo de nuevo en un momento."; });
   }
   function finish(b) { saveMine(b); B.editing = false; B.just = true; B.cancelled = null; B.err = ""; B.busyAt = null; bookSwap(); window.scrollTo(0, 0); }
   function doConfirm(retry) {
@@ -823,7 +859,7 @@
     $("#p-contacto").innerHTML = '<div class="ctc"><div class="rv" style="--d:1"><div class="cardwrap" id="cw"><div class="card" id="card"><div class="card-in">' + cardFaces() + '</div></div></div>' +
       '<div class="card-ctl"><button class="btn sm" type="button" data-act="flip">' + ic("flip") + ' Girar tarjeta</button><button class="btn sm" type="button" data-act="qrsvg">' + ic("download") + " Descargar QR</button>" + '</div></div>' +
       '<div class="rv" style="--d:2"><h2 class="giant ch" data-max="100" data-scale=".71"><span class="l2">¡Contáctanos!</span></h2><div class="stabs" role="tablist"><button type="button" role="tab" data-st="contacto" aria-selected="true">Contacto</button><button type="button" role="tab" data-st="redes" aria-selected="false">Redes</button><button type="button" role="tab" data-st="empresa" aria-selected="false">Empresa</button></div><div id="stBody">' + stBody() + '</div>' +
-      '<div class="save-row"><button class="btn main" type="button" data-act="save">' + ic("userplus") + ' Guardar en mis contactos</button><button class="btn" type="button" data-act="share">' + ic("share") + " Compartir tarjeta</button></div></div></div>";
+      '<div class="save-row"><button class="btn main" type="button" data-act="save">' + ic("userplus") + ' Guardar en mis contactos</button><button class="btn" type="button" data-act="share">' + ic("share") + " Compartir tarjeta</button></div>" + '<div class="legal"><a class="link" href="' + privHref() + '" target="_blank" rel="noopener">Aviso de privacidad</a></div></div></div>';
   }
   function cardFaces() {
     var url = cardUrl(), short = url.replace(/^https?:\/\//, "").replace(/^file:\/\/.*\//, "");
@@ -914,11 +950,11 @@
     var b = CS && e.target.closest("[data-wk],[data-fm],[data-qt]"); if (!b) return;
     if (b.dataset.wk) csGo(+b.dataset.wk); else csSet(+(b.dataset.fm != null ? b.dataset.fm : b.dataset.qt));
   });
-  document.addEventListener("submit", function (e) { if (/^(aform|lform|cform)$/.test(e.target.id)) onAcctSubmit(e); });
+  document.addEventListener("submit", function (e) { if (/^(aform|lform|cform|pform)$/.test(e.target.id)) onAcctSubmit(e); });
   /* vista previa del usuario mientras escribe, y borrador por si regresa un paso */
   document.addEventListener("input", function (e) {
     var f = e.target.form; if (!f || f.id !== "aform") return;
-    var d = { nombre: f.nombre.value, apellido: f.apellido.value, celular: f.celular.value, correo: f.correo.value, note: f.note ? f.note.value : "" };
+    var d = { nombre: f.nombre.value, apellido: f.apellido.value, celular: f.celular.value, correo: f.correo.value, note: f.note ? f.note.value : "", priv: f.priv.checked, avc: !!(f.avc && f.avc.checked), avw: !!(f.avw && f.avw.checked) };
     if (f.dataset.ctx === "book") B.draft = d;
     var h = $("#uPrev"); if (h) h.innerHTML = prevHTML(d);
   });

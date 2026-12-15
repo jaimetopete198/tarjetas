@@ -13,9 +13,37 @@
 --  · Login rápido de clientes: nombre, apellido, celular y correo. La base
 --    asigna el usuario (nombre + 2 primeras letras del apellido; si ya existe,
 --    se añade la siguiente letra del apellido).
+--  · Consentimiento: para crear su usuario el cliente tiene que aceptar el
+--    aviso de privacidad (la base lo exige y guarda cuándo y qué versión). Los
+--    avisos por correo y por WhatsApp son opcionales y sin su permiso no se
+--    le manda nada. Puede cambiarlos cuando quiera.
+--  · Avisos: cada cita deja en la tabla "avisos" lo que hay que mandar
+--    (solicitud, confirmación, cambio, cancelación y recordatorio 24 h antes).
+--    El envío lo hace supabase/functions/enviar-avisos cuando haya correo
+--    propio (ver supabase/LEEME.md). Mientras tanto solo se queda en la cola.
+--  · Permisos explícitos: Supabase ya no abre las tablas nuevas a la API por
+--    sí solo, así que aquí se dan uno por uno, solo los que el panel necesita.
+--
+-- Pensado para un proyecto de Supabase NUEVO y vacío, uno por consultorio.
 -- ============================================================
 
 create extension if not exists btree_gist;
+
+-- Guarda: si el proyecto ya tiene tablas con estos nombres que NO son de la
+-- agenda (por ejemplo las de otro negocio), se detiene antes de tocar nada.
+do $$
+declare t record;
+begin
+  for t in select * from (values
+      ('clientes', 'clave'), ('citas', 'token_hash'), ('bloqueos', 'motivo'),
+      ('perfiles_duenos', 'perfil'), ('avisos', 'cita_id'), ('latido', 'ultimo')) v(tabla, firma)
+  loop
+    if exists (select 1 from information_schema.tables c where c.table_schema = 'public' and c.table_name = t.tabla)
+       and not exists (select 1 from information_schema.columns c where c.table_schema = 'public' and c.table_name = t.tabla and c.column_name = t.firma) then
+      raise exception 'Este proyecto ya tiene una tabla "%" que no es de la agenda. Usa un proyecto de Supabase nuevo y vacío para el consultorio.', t.tabla;
+    end if;
+  end loop;
+end $$;
 
 -- ---------- quién administra cada perfil ----------
 create table if not exists perfiles_duenos (
@@ -42,6 +70,13 @@ create table if not exists clientes (
 );
 create index if not exists clientes_clave   on clientes (perfil, clave);
 create index if not exists clientes_celular on clientes (perfil, celular);
+
+-- consentimiento y preferencias de avisos (se agregan aparte para que este archivo se pueda correr otra vez)
+alter table clientes add column if not exists acepto_privacidad timestamptz;                       -- cuándo aceptó el aviso de privacidad
+alter table clientes add column if not exists aviso_version     text check (aviso_version is null or char_length(aviso_version) <= 20);
+alter table clientes add column if not exists avisos_correo     boolean not null default false;   -- quiere avisos por correo
+alter table clientes add column if not exists avisos_whatsapp   boolean not null default false;   -- quiere avisos por WhatsApp
+alter table clientes add column if not exists avisos_cambio     timestamptz;                       -- cuándo cambió estas preferencias
 
 -- ---------- citas ----------
 create table if not exists citas (
@@ -78,12 +113,49 @@ create table if not exists bloqueos (
 );
 create index if not exists bloqueos_perfil_inicio on bloqueos (perfil, inicio);
 
+-- ---------- avisos: la cola de lo que hay que mandar ----------
+-- Solo guarda a qué cita, por qué canal y cuándo. El nombre y el contacto se leen de la cita al momento de enviar.
+create table if not exists avisos (
+  id        bigint generated always as identity primary key,
+  perfil    text not null check (perfil ~ '^[a-z0-9-]{2,40}$'),
+  cita_id   uuid not null references citas(id) on delete cascade,
+  canal     text not null check (canal in ('correo', 'whatsapp')),
+  tipo      text not null check (tipo in ('solicitud', 'confirmada', 'cambio', 'cancelada', 'recordatorio')),
+  enviar_en timestamptz not null,
+  estado    text not null default 'pendiente' check (estado in ('pendiente', 'enviando', 'enviado', 'omitido', 'error')),
+  intentos  int  not null default 0,
+  detalle   text check (detalle is null or char_length(detalle) <= 200),
+  tomado    timestamptz,
+  enviado   timestamptz,
+  creado    timestamptz not null default now()
+);
+create unique index if not exists avisos_unico on avisos (cita_id, canal, tipo, enviar_en);
+create index if not exists avisos_cola on avisos (enviar_en) where estado in ('pendiente', 'enviando');
+
+-- ---------- latido: una fila que se toca de vez en cuando para que el plan gratis no se pause ----------
+create table if not exists latido (
+  id     int primary key default 1 check (id = 1),
+  n      bigint not null default 0,
+  ultimo timestamptz not null default now()
+);
+insert into latido (id) values (1) on conflict do nothing;
+
 -- ---------- seguridad por filas ----------
 alter table perfiles_duenos enable row level security;
 alter table citas           enable row level security;
 alter table bloqueos        enable row level security;
 alter table clientes        enable row level security;  -- sin políticas: solo las funciones de abajo la tocan
-revoke all on perfiles_duenos, citas, bloqueos, clientes from anon;
+alter table avisos          enable row level security;  -- sin políticas: solo las funciones de abajo la tocan
+alter table latido          enable row level security;  -- sin políticas: solo ping() la toca
+
+-- Permisos de tabla, uno por uno (Supabase ya no los da solo en proyectos nuevos).
+-- Primero se quita todo, luego se da solo lo que el panel del consultorio usa.
+-- La web pública no toca ninguna tabla: solo llama a las funciones de abajo.
+revoke all on perfiles_duenos, citas, bloqueos, clientes, avisos, latido from anon, authenticated;
+grant select on perfiles_duenos to authenticated;
+grant select on citas to authenticated;
+grant update (estado) on citas to authenticated;           -- confirmar o cancelar
+grant select, insert, delete on bloqueos to authenticated; -- bloquear y liberar horarios
 
 create or replace function es_dueno(p text) returns boolean
 language sql stable security definer set search_path = public as $$
@@ -146,16 +218,21 @@ end $$;
 create or replace function cliente_json(c clientes) returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('usuario', c.usuario, 'nombre', c.nombre, 'apellido', c.apellido, 'celular', c.celular, 'correo', c.correo,
+    'privacidad', c.acepto_privacidad is not null, 'avisos_correo', c.avisos_correo, 'avisos_whatsapp', c.avisos_whatsapp,
     'citas', coalesce((select jsonb_agg(jsonb_build_object('codigo', x.codigo, 'inicio', x.inicio, 'fin', x.fin, 'servicio', x.servicio,
                                                           'duracion', x.duracion, 'estado', x.estado, 'nota', x.nota) order by x.inicio)
                          from citas x where x.cliente_id = c.id and x.estado <> 'cancelada' and x.fin > now()), '[]'::jsonb))
 $$;
 
+-- la versión anterior (sin consentimiento) se quita: ahora el aviso de privacidad es obligatorio
+drop function if exists cliente_registrar(text, text, text, text, text, text);
 create or replace function cliente_registrar(
-  p_perfil text, p_nombre text, p_apellido text, p_celular text, p_correo text, p_token text)
+  p_perfil text, p_nombre text, p_apellido text, p_celular text, p_correo text, p_token text,
+  p_privacidad boolean default false, p_aviso_version text default null,
+  p_avisos_correo boolean default false, p_avisos_whatsapp boolean default false)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
-  v_nom text; v_ape text; v_n text; v_l text; v_cel text; v_mail text; v_clave text; v_hash text;
+  v_nom text; v_ape text; v_n text; v_l text; v_cel text; v_mail text; v_clave text; v_hash text; v_ver text;
   c clientes; k int; cand text;
 begin
   if not exists (select 1 from perfiles_duenos d where d.perfil = p_perfil) then
@@ -164,6 +241,10 @@ begin
   if p_token is null or char_length(p_token) < 16 then
     return jsonb_build_object('ok', false, 'error', 'token');
   end if;
+  if p_privacidad is not true then  -- sin aceptar el aviso de privacidad no se guarda ningún dato
+    return jsonb_build_object('ok', false, 'error', 'privacidad');
+  end if;
+  v_ver  := nullif(left(btrim(coalesce(p_aviso_version, '')), 20), '');
   v_nom  := btrim(regexp_replace(coalesce(p_nombre, ''),   '\s+', ' ', 'g'));
   v_ape  := btrim(regexp_replace(coalesce(p_apellido, ''), '\s+', ' ', 'g'));
   v_cel  := norm_cel(p_celular);
@@ -182,8 +263,12 @@ begin
     if c.bloqueado_hasta is not null and c.bloqueado_hasta > now() then
       return jsonb_build_object('ok', false, 'error', 'bloqueado');
     end if;
-    update clientes set token_hash = v_hash, fallos = 0, bloqueado_hasta = null where id = c.id;
+    update clientes set token_hash = v_hash, fallos = 0, bloqueado_hasta = null,
+           acepto_privacidad = now(), aviso_version = v_ver,
+           avisos_correo = coalesce(p_avisos_correo, false), avisos_whatsapp = coalesce(p_avisos_whatsapp, false), avisos_cambio = now()
+     where id = c.id;
     update citas set token_hash = v_hash where cliente_id = c.id;
+    select * into c from clientes where id = c.id;
     return cliente_json(c) || jsonb_build_object('ok', true, 'nuevo', false);
   end if;
 
@@ -197,8 +282,10 @@ begin
     cand := case when k <= char_length(v_l) then v_n || left(v_l, k)
                  else v_n || v_l || (k - char_length(v_l) + 1)::text end;
     begin
-      insert into clientes (perfil, usuario, nombre, apellido, celular, correo, clave, token_hash)
-      values (p_perfil, cand, v_nom, v_ape, v_cel, v_mail, v_clave, v_hash)
+      insert into clientes (perfil, usuario, nombre, apellido, celular, correo, clave, token_hash,
+                            acepto_privacidad, aviso_version, avisos_correo, avisos_whatsapp, avisos_cambio)
+      values (p_perfil, cand, v_nom, v_ape, v_cel, v_mail, v_clave, v_hash,
+              now(), v_ver, coalesce(p_avisos_correo, false), coalesce(p_avisos_whatsapp, false), now())
       returning * into c;
       exit;
     exception when unique_violation then
@@ -233,6 +320,143 @@ begin
   update clientes set token_hash = v_hash, fallos = 0, bloqueado_hasta = null where id = c.id;
   update citas set token_hash = v_hash where cliente_id = c.id;
   return cliente_json(c) || jsonb_build_object('ok', true, 'nuevo', false);
+end $$;
+
+-- ---------- avisos: qué se manda y cuándo ----------
+-- Pone en la cola un aviso por cada canal que el cliente aceptó (correo y/o WhatsApp).
+create or replace function avisos_poner(c citas, p_tipo text, p_cuando timestamptz)
+returns void language plpgsql security definer set search_path = public as $$
+declare k clientes;
+begin
+  if c.cliente_id is null then return; end if;
+  select * into k from clientes where id = c.cliente_id;
+  if not found then return; end if;
+  if k.avisos_correo and c.correo is not null then
+    insert into avisos (perfil, cita_id, canal, tipo, enviar_en) values (c.perfil, c.id, 'correo', p_tipo, p_cuando) on conflict do nothing;
+  end if;
+  if k.avisos_whatsapp then
+    insert into avisos (perfil, cita_id, canal, tipo, enviar_en) values (c.perfil, c.id, 'whatsapp', p_tipo, p_cuando) on conflict do nothing;
+  end if;
+end $$;
+
+-- Recordatorio 24 horas antes (solo si la cita queda a más de 24 horas).
+create or replace function avisos_recordatorio(c citas)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if c.estado <> 'cancelada' and c.inicio - interval '24 hours' > now() + interval '1 minute' then
+    perform avisos_poner(c, 'recordatorio', c.inicio - interval '24 hours');
+  end if;
+end $$;
+
+-- Se dispara sola cuando se crea, mueve, confirma o cancela una cita.
+-- Un problema con los avisos NUNCA debe impedir que se guarde la cita.
+create or replace function citas_avisos() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  begin
+    if tg_op = 'INSERT' then
+      if new.estado <> 'cancelada' then
+        perform avisos_poner(new, 'solicitud', now());
+        perform avisos_recordatorio(new);
+      end if;
+    elsif new.estado = 'cancelada' and old.estado <> 'cancelada' then
+      update avisos set estado = 'omitido', detalle = 'la cita se canceló' where cita_id = new.id and estado = 'pendiente';
+      perform avisos_poner(new, 'cancelada', now());
+    elsif new.estado <> 'cancelada' and new.inicio is distinct from old.inicio then
+      update avisos set estado = 'omitido', detalle = 'cambió el horario'
+       where cita_id = new.id and estado = 'pendiente' and tipo in ('solicitud', 'confirmada', 'cambio', 'recordatorio');
+      perform avisos_poner(new, 'cambio', now());
+      perform avisos_recordatorio(new);
+    elsif new.estado = 'confirmada' and old.estado <> 'confirmada' then
+      perform avisos_poner(new, 'confirmada', now());
+    end if;
+  exception when others then
+    raise warning 'avisos: %', sqlerrm;
+  end;
+  return new;
+end $$;
+
+drop trigger if exists citas_avisos_t on citas;
+create trigger citas_avisos_t after insert or update of estado, inicio on citas
+  for each row execute function citas_avisos();
+
+-- El cliente cambia sus avisos (con el secreto de su dispositivo). Quitar un canal cancela lo pendiente de ese canal.
+create or replace function cliente_preferencias(
+  p_perfil text, p_usuario text, p_token text, p_avisos_correo boolean, p_avisos_whatsapp boolean)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare c clientes; x citas;
+begin
+  select * into c from clientes
+   where perfil = p_perfil and usuario = lower(btrim(coalesce(p_usuario, '')))
+     and token_hash = encode(sha256(convert_to(coalesce(p_token, ''), 'UTF8')), 'hex')
+   for update;
+  if not found then return jsonb_build_object('ok', false, 'error', 'cliente'); end if;
+  update clientes set avisos_correo = coalesce(p_avisos_correo, false), avisos_whatsapp = coalesce(p_avisos_whatsapp, false), avisos_cambio = now()
+   where id = c.id returning * into c;
+  update avisos a set estado = 'omitido', detalle = 'el cliente quitó este aviso'
+    from citas z
+   where z.id = a.cita_id and z.cliente_id = c.id and a.estado = 'pendiente'
+     and ((a.canal = 'correo' and not c.avisos_correo) or (a.canal = 'whatsapp' and not c.avisos_whatsapp));
+  -- si activó un canal, ya van los recordatorios de sus próximas citas
+  for x in select * from citas z where z.cliente_id = c.id and z.estado <> 'cancelada' and z.inicio > now() loop
+    perform avisos_recordatorio(x);
+  end loop;
+  return jsonb_build_object('ok', true, 'avisos_correo', c.avisos_correo, 'avisos_whatsapp', c.avisos_whatsapp);
+end $$;
+
+-- Para la función que envía (solo con la llave secreta del proyecto, nunca desde la web):
+-- toma los avisos que ya toca mandar, descarta los que ya no aplican y devuelve lo necesario para armar el mensaje.
+create or replace function avisos_tomar(p_max int default 20)
+returns table (id bigint, canal text, tipo text, nombre text, telefono text, correo text, servicio text, inicio timestamptz, codigo text)
+language plpgsql security definer set search_path = public as $$
+begin
+  -- los que se quedaron "enviando" (la función se cayó a medias) vuelven a la fila, o se rinden tras 3 intentos
+  update avisos a
+     set estado = case when a.intentos >= 3 then 'error' else 'pendiente' end,
+         detalle = case when a.intentos >= 3 then 'se agotaron los intentos' else a.detalle end
+   where a.estado = 'enviando' and a.tomado < now() - interval '15 minutes';
+  -- lo que ya no tiene sentido mandar
+  update avisos a set estado = 'omitido', detalle = 'ya no aplica'
+    from citas c
+   where c.id = a.cita_id and a.estado = 'pendiente' and a.enviar_en <= now()
+     and (c.inicio <= now() or a.enviar_en < now() - interval '3 days' or (c.estado = 'cancelada' and a.tipo <> 'cancelada'));
+  -- el cliente se dio de baja de ese canal después de que se puso en la cola
+  update avisos a set estado = 'omitido', detalle = 'sin permiso'
+    from citas c left join clientes k on k.id = c.cliente_id
+   where c.id = a.cita_id and a.estado = 'pendiente' and a.enviar_en <= now()
+     and not ((a.canal = 'correo' and coalesce(k.avisos_correo, false)) or (a.canal = 'whatsapp' and coalesce(k.avisos_whatsapp, false)));
+  return query
+    with t as (
+      select x.id from avisos x where x.estado = 'pendiente' and x.enviar_en <= now()
+       order by x.enviar_en, x.id limit greatest(1, least(coalesce(p_max, 20), 50)) for update skip locked)
+    update avisos a set estado = 'enviando', intentos = a.intentos + 1, tomado = now()
+      from t, citas c
+     where a.id = t.id and c.id = a.cita_id
+    returning a.id, a.canal, a.tipo, c.nombre, c.telefono, c.correo, c.servicio, c.inicio, c.codigo;
+end $$;
+
+-- p_estado: 'enviado' | 'omitido' | 'reintentar' (se vuelve a intentar en 10, 20 y 30 min; luego queda en error) | cualquier otro = error
+create or replace function avisos_resultado(p_id bigint, p_estado text, p_detalle text default null)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  update avisos a
+     set estado    = case when p_estado = 'enviado' then 'enviado'
+                          when p_estado = 'omitido' then 'omitido'
+                          when p_estado = 'reintentar' and a.intentos < 3 then 'pendiente'
+                          else 'error' end,
+         enviar_en = case when p_estado = 'reintentar' and a.intentos < 3 then now() + make_interval(mins => 10 * a.intentos) else a.enviar_en end,
+         enviado   = case when p_estado = 'enviado' then now() else a.enviado end,
+         detalle   = left(p_detalle, 200)
+   where a.id = p_id and a.estado = 'enviando';
+end $$;
+
+-- ---------- latido ----------
+-- La web o el cron la llaman de vez en cuando: es actividad real de la base y evita que el plan gratis la pause.
+create or replace function ping() returns json
+language plpgsql security definer set search_path = public as $$
+begin
+  update latido set n = n + 1, ultimo = now() where id = 1 and ultimo < now() - interval '30 minutes';
+  return json_build_object('ok', true);
 end $$;
 
 -- ---------- agenda ----------
@@ -320,19 +544,35 @@ end $$;
 
 revoke all on function agenda_ocupadas(text, timestamptz, timestamptz) from public;
 revoke all on function agenda_reservar(text, text, timestamptz, int, text, text, text, text) from public;
-revoke all on function cliente_registrar(text, text, text, text, text, text) from public;
+revoke all on function cliente_registrar(text, text, text, text, text, text, boolean, text, boolean, boolean) from public;
 revoke all on function cliente_entrar(text, text, text, text) from public;
+revoke all on function cliente_preferencias(text, text, text, boolean, boolean) from public;
 revoke all on function cliente_json(clientes) from public, anon, authenticated;
 revoke all on function agenda_mia(text, text) from public;
 revoke all on function agenda_mover(text, text, timestamptz) from public;
 revoke all on function agenda_cancelar(text, text) from public;
+revoke all on function ping() from public;
+-- piezas internas: nadie las llama desde la web
+revoke all on function avisos_poner(citas, text, timestamptz) from public, anon, authenticated;
+revoke all on function avisos_recordatorio(citas) from public, anon, authenticated;
+revoke all on function citas_avisos() from public, anon, authenticated;
+-- el envío de avisos: solo la llave secreta del proyecto (service_role), jamás la pública
+revoke all on function avisos_tomar(int) from public, anon, authenticated;
+revoke all on function avisos_resultado(bigint, text, text) from public, anon, authenticated;
+grant execute on function avisos_tomar(int) to service_role;
+grant execute on function avisos_resultado(bigint, text, text) to service_role;
+-- lo que sí ve la web
 grant execute on function agenda_ocupadas(text, timestamptz, timestamptz) to anon, authenticated;
 grant execute on function agenda_reservar(text, text, timestamptz, int, text, text, text, text) to anon, authenticated;
-grant execute on function cliente_registrar(text, text, text, text, text, text) to anon, authenticated;
+grant execute on function cliente_registrar(text, text, text, text, text, text, boolean, text, boolean, boolean) to anon, authenticated;
 grant execute on function cliente_entrar(text, text, text, text) to anon, authenticated;
+grant execute on function cliente_preferencias(text, text, text, boolean, boolean) to anon, authenticated;
 grant execute on function agenda_mia(text, text) to anon, authenticated;
 grant execute on function agenda_mover(text, text, timestamptz) to anon, authenticated;
 grant execute on function agenda_cancelar(text, text) to anon, authenticated;
+grant execute on function ping() to anon, authenticated;
+-- las reglas de las tablas del panel llaman a esta (el dueño entra como "authenticated")
+grant execute on function es_dueno(text) to authenticated;
 
 -- ============================================================
 -- ÚLTIMO PASO (una vez por consultorio):

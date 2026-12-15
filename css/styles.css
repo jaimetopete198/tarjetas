@@ -407,6 +407,19 @@ a.crow:hover,button.crow:hover{background:rgba(255,255,255,.85);transform:transl
 .acard .link{margin-left:auto;font-size:13px;flex:none}
 .uname{display:block;font-family:var(--serif);font-weight:500;font-size:clamp(28px,3.2vw,44px);letter-spacing:.03em;line-height:1.1;margin:2px 0 18px;overflow-wrap:anywhere}
 .sw{display:flex;gap:6px 22px;flex-wrap:wrap;margin-top:12px;font-size:13.5px}
+/* aviso de privacidad y avisos de la cita: casillas discretas */
+.cons{display:flex;flex-direction:column;gap:10px;margin:6px 0 10px}
+.chk{display:flex;align-items:flex-start;gap:11px;font-size:13.5px;line-height:1.4;color:var(--dim);cursor:pointer}
+.chk input{-webkit-appearance:none;appearance:none;flex:none;width:18px;height:18px;margin:1px 0 0;border:1px solid var(--line2);border-radius:6px;background:rgba(255,255,255,.85);display:grid;place-content:center;cursor:pointer;transition:background .2s,border-color .2s}
+.chk input::after{content:"";width:9px;height:5px;border-left:1.6px solid #fff;border-bottom:1.6px solid #fff;transform:translateY(-1px) rotate(-45deg) scale(0);transition:transform .22s var(--ease)}
+.chk input:checked{background:var(--text);border-color:var(--text)}
+.chk input:checked::after{transform:translateY(-1px) rotate(-45deg) scale(1)}
+.chk input:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.chk .link{color:var(--text)}
+.prefs{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.prefs .mono{display:block;margin-bottom:10px}
+.prefs .send{margin-top:8px}
+.legal{margin-top:clamp(14px,2.4vh,22px);font-size:12.5px}
 .pc-m b .usr{display:inline!important;margin-left:8px;font-family:var(--serif);font-size:12.5px;letter-spacing:.04em;font-weight:500;color:var(--dim2)}
 
 /* ---------- aviso ---------- */

@@ -19,7 +19,12 @@ Abre http://localhost:8771. Esta página es del **Dr. Martin Alexei** (`only: "m
 | `js/tiempo.js` | Horas en la zona del consultorio |
 | `js/nube.js` | Conexión con Supabase (agenda compartida y sesión del consultorio) |
 | `js/panel.js` | Panel del consultorio (`#/<perfil>/panel`) |
-| `supabase/setup.sql` | Base de datos de la agenda: tablas, reglas de seguridad y funciones |
+| `supabase/setup.sql` | Base de datos de la agenda: tablas, permisos explícitos, reglas de seguridad, consentimiento y cola de avisos |
+| `supabase/LEEME.md` | **Guía paso a paso** (Supabase gratis, latido, correo con Resend, WhatsApp, privacidad, qué hacer si algo falla) |
+| `supabase/latido.sql` | Tarea programada que evita que el plan gratis pause el proyecto (3 llamadas al día) |
+| `supabase/avisos.sql` | Tarea programada que manda los avisos pendientes (solo se corre cuando hay dominio y correo) |
+| `supabase/functions/enviar-avisos/index.ts` | Función de Supabase que manda los avisos por correo (Resend) y WhatsApp (Meta) |
+| `privacidad.html` | Aviso de privacidad (**borrador**: que lo revise un abogado). Sus datos salen de `js/profiles.js` |
 | `js/qr.js` | Generador de QR propio (sin librerías); comprobado con lector real hasta 209 caracteres |
 | `css/styles.css` | Diseño (Inter para el texto y Playfair Display, serif, para rótulos, fechas y pestañas) |
 | `assets/logo.svg`, `assets/favicon.svg` | Logo de MARTINALEXEI (encabezado) y favicon; se asignan en el perfil con `logo` y `favicon` |
@@ -36,7 +41,7 @@ Abre http://localhost:8771. Esta página es del **Dr. Martin Alexei** (`only: "m
 ## Qué hace cada parte
 - **Encabezado** bajito (67 px en laptop, 56 en teléfono): el logo de MARTINALEXEI **centrado** y chico y, a la derecha, el ícono de usuario (Mi usuario). Al bajar no lleva línea: solo una sombra apenas visible que da un poco de profundidad.
 - **Pestañas flotantes**, centradas abajo y sin contenedor: **Perfil**, **Nueva Cita** y **Contacto**, en la letra de los títulos (Inter), chicas y en gris claro; la elegida va en negritas y en negro. En teléfono se esconden mientras escribes en un formulario.
-- **Mi usuario** (ícono del encabezado, `#/<perfil>/cuenta`): login rápido para el paciente con nombre, apellido, celular y correo. El usuario se arma solo: **nombre + 2 primeras letras del apellido** (Ana Pérez → `anape`). Si ya existe, se añade la siguiente letra: `anaper`, `anapere`… y si el apellido se acaba, un número. Con el usuario ya no se vuelven a escribir los datos al agendar.
+- **Mi usuario** (ícono del encabezado, `#/<perfil>/cuenta`): login rápido para el paciente con nombre, apellido, celular y correo. El usuario se arma solo: **nombre + 2 primeras letras del apellido** (Ana Pérez → `anape`). Si ya existe, se añade la siguiente letra: `anaper`, `anapere`… y si el apellido se acaba, un número. Con el usuario ya no se vuelven a escribir los datos al agendar. Al crearlo hay que marcar «Acepto el aviso de privacidad» (obligatorio). Con la agenda en la nube y los avisos encendidos aparecen, sin marcar, las casillas de avisos por correo y WhatsApp, y dentro de «Mi usuario» se pueden cambiar (ver «Agenda compartida»).
 - **Perfil** (`#/<perfil>`): de arriba abajo, tres bloques.
   1. **Presentación**: nombre grande, la frase (`tagline`; cada oración va en su propio renglón), cifras (`stats`: hoy 7+ años, 100+ tratamientos y 4.9 en Google) y accesos rápidos: llamar, WhatsApp, correo, guardar contacto, compartir.
   2. **Historias**: un carrusel giratorio de pantallas con forma de celular (9:16), como lo que se sube a Instagram, pero **sin marcos ni cajas**: solo la pantalla flotando sobre el blanco, con esquinas redondeadas y una sombra muy suave. En laptop y tableta horizontal se ven **4 de frente y 1 a cada lado**, más lejos, más chica y difuminada; en tableta vertical y teléfono, 2 de frente y 1 a cada lado (en teléfono las de los lados asoman por la orilla). Las de muestra son un degradado claro con una luz que se mueve despacio. Gira sola cada 3.6 s (se detiene al pasar el mouse, al enfocarlo con el teclado, al arrastrar o si el visitante pidió menos movimiento) y también con el dedo o el mouse (arrastrar), con las flechas de abajo, con ← → del teclado o tocando una pantalla de los lados.
@@ -62,7 +67,7 @@ stories: [
 - Hoy el perfil trae 8 **pantallas de muestra**: cámbialas por las reales antes de entregar. Aún no existe visor a pantalla completa al tocar una historia.
 - **Nueva Cita**: servicio → día y hora → tu usuario (crearlo o confirmar que eres tú) → confirmar. Los días van en un **carrusel centrado**: el día elegido siempre queda en medio, con los vecinos a los lados más chicos y más claros (flechas, arrastrar, flechas del teclado o tocar el día de al lado; en teléfono sin flechas). Las horas van todas juntas, en orden, centradas y en filas parejas (siete caben en una; en teléfono, cuatro y tres). Al pie del primer paso hay un aviso discreto «Urgencia dental: contáctanos» (lleva a WhatsApp si está puesto; si no, a llamar; y sin datos, a la pestaña Contacto). Se agrega al calendario (Google o .ics), se puede reprogramar o cancelar, y con la agenda compartida muestra si el consultorio ya la confirmó.
 - **Panel** (`#/<perfil>/panel`, con cuenta): citas próximas, confirmar, cancelar, bloquear horarios e historial.
-- **Contacto** (`#/<perfil>/contacto`), con el título «¡Contáctanos!» (29 % más chico que antes): tarjeta que gira con QR, teléfono/correo/web/dirección (tocar = acción, ícono = copiar), redes y datos de la empresa. "Guardar en mis contactos" descarga un .vcf.
+- **Contacto** (`#/<perfil>/contacto`), con el título «¡Contáctanos!» (29 % más chico que antes): tarjeta que gira con QR, teléfono/correo/web/dirección (tocar = acción, ícono = copiar), redes y datos de la empresa. "Guardar en mis contactos" descarga un .vcf. Al pie, un enlace discreto al **Aviso de privacidad** (`privacidad.html`).
 
 ### Currículum en el perfil (`js/profiles.js`)
 ```js
@@ -89,30 +94,38 @@ Todo vive en el perfil (`js/profiles.js`):
 - Horario actual del Dr. Martin Alexei: lunes a viernes de 9:00 a 14:00 y de 16:00 a 18:00 (arrancan 9, 10, 11, 12, 13 y 16, 17), sábado de 9:00 a 14:00. El texto de la pestaña Contacto sale de `hours` y de la fila «Horario» de `business`: cámbialos junto con `schedule`.
 
 ## Agenda compartida (Supabase)
-Con esto dos personas ya no pueden pedir la misma hora, el consultorio ve todas las citas en su panel y puede confirmarlas, cancelarlas o bloquear horarios.
+Con esto dos personas ya no pueden pedir la misma hora, el consultorio ve todas las citas en su panel y puede confirmarlas, cancelarlas o bloquear horarios, y los pacientes quedan guardados (con su permiso).
 Si no lo conectas (o si falla el internet), la web sigue funcionando: la cita se guarda en el teléfono de quien la pide y se envía por WhatsApp o correo.
 
-**Conectarla (una vez, unos 10 minutos):**
-1. En https://supabase.com crea una cuenta y un proyecto nuevo (plan gratis). Guarda la contraseña de la base.
-2. **SQL Editor > New query**: pega todo `supabase/setup.sql` y dale **Run**. Se puede correr otra vez sin romper nada. (Si ya habías corrido una versión anterior de este archivo, vuelve a correrlo completo: reemplaza la función de reservar.)
-3. **Authentication > Users > Add user**: el correo y la contraseña con los que el consultorio entrará a su panel (marca "Auto confirm").
-4. **SQL Editor**: corre el `insert into perfiles_duenos…` del final de `setup.sql`, con ese correo y el nombre del perfil (por ejemplo `martinalexei`). Un correo puede administrar varios perfiles; cada perfil solo ve lo suyo.
-5. **Authentication > Sign In / Providers**: apaga **Allow new users to sign up** (nadie más debe poder crear cuentas).
-6. **Project Settings > API**: copia la **Project URL** y la llave **publishable** (o "anon"). Pégalas en `js/profiles.js`, en `cloud: { url, key }`. Esa llave es pública a propósito; **nunca** pongas la `service_role`.
-7. Sube los cambios. El panel queda en `…/#/<perfil>/panel` (guárdalo en favoritos; no hay enlace público a él).
+**La guía completa, con cada clic, está en [`supabase/LEEME.md`](supabase/LEEME.md).** Resumen de lo gratis y ya (unos 20 minutos):
+1. Crear un proyecto **nuevo y vacío** en https://supabase.com (plan gratis). No reutilices el de otro negocio: `setup.sql` se detiene con un aviso si encuentra tablas `clientes` o `citas` ajenas.
+2. **SQL Editor**: pegar todo `supabase/setup.sql` y **Run** (para conservar los acentos: `LANG=en_US.UTF-8 pbcopy < supabase/setup.sql`). Se puede correr otra vez sin romper nada ni borrar datos.
+3. **Authentication > Users > Add user** para el doctor (marca «Auto Confirm») y correr el `insert into perfiles_duenos…` del final de `setup.sql`. Después, apagar **Allow new users to sign up**.
+4. **Project Settings > API Keys** (y el botón **Connect** para la URL): copiar la **Project URL** y la llave **publishable** (o «anon») a `cloud: { url, key }` en `js/profiles.js`. Esa llave es pública a propósito; **nunca** pongas la `secret` ni la `service_role`.
+5. Correr `supabase/latido.sql` (con la URL y la llave) para que el plan gratis no se pause.
+6. Subir los cambios. El panel queda en `…/#/<perfil>/panel` (guárdalo en favoritos; no hay enlace público a él).
+
+**Consentimiento y avisos (`window.TARJETAS` en `js/profiles.js`):**
+- Al crear su usuario el paciente debe marcar «Acepto el aviso de privacidad» (obligatorio, y la base lo exige también por su cuenta: sin eso no guarda nada). Se guarda cuándo y qué versión aceptó (`avisoVersion`: **súbela cuando cambies el texto de `privacidad.html`**).
+- `avisos: []` (por defecto) = la web no ofrece avisos. Con `["correo"]` o `["correo", "whatsapp"]` aparecen, **sin marcar**, las casillas «Avisarme de mi cita por correo / WhatsApp», se pueden cambiar después en «Mi usuario» y el aviso de privacidad nombra a esos proveedores. Se encienden **solo cuando** la función, el dominio y (para WhatsApp) las plantillas de Meta ya funcionan: ver `supabase/LEEME.md`, partes 2 y 3.
+- Cada cita nueva, confirmada, movida o cancelada deja filas en la tabla `avisos` (solo si el paciente dio su permiso) más un recordatorio 24 h antes. Una tarea de la base (`avisos.sql`) llama cada 5 minutos a la función `enviar-avisos` solo si hay algo pendiente.
+- **El aviso de privacidad es un borrador**: lo debe revisar un abogado, y el domicilio, correo y teléfono que muestra son de muestra hasta que pongas los reales en el perfil.
 
 **Qué protege la base de datos (comprobado con pruebas):**
 - No se puede apartar una hora que se traslape con otra cita o bloqueo, ni aunque 10 personas la pidan al mismo tiempo.
-- Nombre, teléfono y correo no se pueden leer desde la web pública; solo el dueño del perfil, con su cuenta.
+- Nombre, teléfono y correo no se pueden leer desde la web pública; solo el dueño del perfil, con su cuenta. Los permisos están dados tabla por tabla (`grant`), como exige Supabase desde 2026 para los proyectos nuevos: el doctor solo puede leer citas y perfil, cambiar el estado de una cita y administrar bloqueos.
 - Quien pide una cita puede verla, moverla o cancelarla con un secreto que solo vive en su teléfono (en la base solo queda su huella).
 - Usuarios de clientes: la base los asigna (nunca se repiten, ni aunque 8 personas con el mismo nombre se registren a la vez). Los datos de los clientes no se pueden leer desde la web.
 - Volver a entrar en otro teléfono pide **usuario + celular**; tras 5 intentos fallidos se bloquea 15 minutos. Al entrar en otro teléfono, el anterior deja de tener acceso hasta que vuelva a entrar.
 - Máximo 5 usuarios por celular y 3 citas pendientes por celular, y solo se aceptan perfiles que ya tienen dueño.
+- Una falla en los avisos nunca impide agendar una cita.
 - Las horas siempre son las del consultorio (`tz` en el perfil, por defecto Guadalajara), sin importar desde dónde las vea el visitante.
 
-**Dos cosas a tener en cuenta:**
-- El plan gratis de Supabase **pausa el proyecto tras 7 días sin actividad**. Si pasa, la web cae al modo de mensajes hasta que lo reactives. Un aviso automático semanal lo evita: una tarea en cron-job.org que haga `POST {url}/rest/v1/rpc/agenda_ocupadas` con el encabezado `apikey` y el cuerpo `{"p_perfil":"martinalexei","p_desde":"2026-01-01T00:00:00Z","p_hasta":"2026-01-02T00:00:00Z"}`.
-- No hay correo ni WhatsApp automático al consultorio cuando entra una cita: la ve en el panel (se actualiza solo cada 30 segundos). Quien agenda puede, además, avisar por WhatsApp con un botón.
+**Cosas a tener en cuenta:**
+- El plan gratis de Supabase **pausa el proyecto si casi no hay actividad durante 7 días**. `supabase/latido.sql` lo evita llamando a la base 3 veces al día (`ping()`). Sin correrlo, la web cae al modo de mensajes hasta que reactives el proyecto. Hay un respaldo opcional con cron-job.org en `supabase/LEEME.md`.
+- Mientras no se encienda el correo o WhatsApp automático, el consultorio ve las citas nuevas en su panel (se actualiza solo cada 30 segundos) y en cada cita hay un botón de WhatsApp que abre el chat con el mensaje armado.
+- Atender un derecho de cancelación de un paciente (borrar sus datos) lleva una receta en `supabase/LEEME.md`: borrar solo al usuario no basta, porque cada cita guarda su propia copia de los datos.
+- Los archivos SQL, la función y la web están probados contra un Postgres local y con servicios simulados. **Aún no se han corrido en un Supabase real, ni con Resend o WhatsApp de verdad.**
 
 ## Sin la nube
 Sin `cloud` la cita se guarda solo en el teléfono de quien la pide y le llega al profesional por WhatsApp o correo, que es quien la confirma. Los horarios salen del horario del perfil, no de una agenda compartida.
