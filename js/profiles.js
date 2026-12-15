@@ -23,7 +23,7 @@ window.PROFILES = {
       { k: "globe", label: "Sitio web", handle: "martinalexei", url: "https://jaimetopete198.github.io/martinalexei/" }
     ],
     business: [["Empresa", "MARTINALEXEI Odontología"], ["Giro", "Salud dental estética"], ["Cédula", "0000000"], ["Dirección", "Av. Ejemplo 123, Guadalajara"], ["Horario", "Lun–Vie 9–14 h y 16–18 h · Sáb 9–14 h"]],
-    stats: [["12+", "años"], ["3,500+", "pacientes"], ["4.9", "en Google"]],
+    stats: [["7+", "años"], ["500+", "empleados"], ["4.9", "en Google"]],
     does: "Diseño sonrisas con tecnología digital: blanqueamiento, carillas, ortodoncia invisible e implantes.",
     skills: ["Estética dental", "Ortodoncia invisible", "Implantes", "Urgencias"],
     studies: [

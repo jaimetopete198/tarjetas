@@ -1,6 +1,6 @@
 # Tarjeta digital
 
-Una tarjeta física (con QR o NFC) abre esta web con tres pestañas flotantes abajo: **Perfil** (presentación y currículum útil), **Nueva Cita** (en 4 pasos) y **Tarjeta** (todos los datos de contacto). Fondo blanco, contenedores suaves.
+Una tarjeta física (con QR o NFC) abre esta web con tres pestañas flotantes abajo: **Perfil** (presentación y currículum útil), **Nueva Cita** (en 4 pasos) y **Contacto** (todos los datos de contacto). Fondo blanco, contenedores suaves.
 
 ## Probar
 ```
@@ -12,7 +12,7 @@ Abre http://localhost:8771. Esta página es del **Dr. Martin Alexei** (`only: "m
 ## Archivos
 | Archivo | Qué es |
 |---|---|
-| `index.html` | La tarjeta digital (pestañas Perfil, Nueva Cita y Tarjeta) |
+| `index.html` | La tarjeta digital (pestañas Perfil, Nueva Cita y Contacto) |
 | `tarjeta.html` | Tarjeta física de 9 × 5 cm (frente y reverso con el QR) para imprimir o guardar en PDF |
 | `js/profiles.js` | **Los datos de cada cliente** y los ajustes del sitio (`window.TARJETAS`) |
 | `js/app.js` | Lógica: rutas, currículum, cita en 4 pasos, vCard, calendario |
@@ -32,21 +32,21 @@ Abre http://localhost:8771. Esta página es del **Dr. Martin Alexei** (`only: "m
 5. Al entregar, escribe la dirección pública final en `baseUrl` **antes de imprimir** (el QR queda fijo). Si el sitio es de una sola persona, pon su clave en `only`.
 
 ## Qué hace cada parte
-- **Encabezado** chico: el logo de MARTINALEXEI a la izquierda y, a la derecha, el ícono de usuario (Mi usuario).
-- **Pestañas flotantes**, centradas abajo y sin contenedor: **Perfil**, **Nueva Cita** y **Tarjeta** (la elegida va en negritas). En teléfono se esconden mientras escribes en un formulario.
+- **Encabezado** chico: el logo de MARTINALEXEI **centrado** y, a la derecha, el ícono de usuario (Mi usuario).
+- **Pestañas flotantes**, centradas abajo y sin contenedor: **Perfil**, **Nueva Cita** y **Contacto**, en la letra de los títulos (Inter), chicas y en gris claro; la elegida va en negritas y en negro. En teléfono se esconden mientras escribes en un formulario.
 - **Mi usuario** (ícono del encabezado, `#/<perfil>/cuenta`): login rápido para el paciente con nombre, apellido, celular y correo. El usuario se arma solo: **nombre + 2 primeras letras del apellido** (Ana Pérez → `anape`). Si ya existe, se añade la siguiente letra: `anaper`, `anapere`… y si el apellido se acaba, un número. Con el usuario ya no se vuelven a escribir los datos al agendar.
-- **Perfil** (`#/<perfil>`): arriba la presentación (nombre grande, a qué te dedicas, cifras y accesos rápidos: llamar, WhatsApp, correo, guardar contacto, compartir) y, al bajar, el currículum: qué hago · dónde estudié · trabajos · empresas con las que he trabajado. `#/<perfil>/cv` abre directo en el currículum; las direcciones anteriores `#/<perfil>/inicio` también siguen funcionando.
-- **Nueva Cita**: servicio → día y hora → tu usuario (crearlo o confirmar que eres tú) → confirmar. Los días van en un **carrusel** (flechas o deslizar con el dedo; el mes cambia al avanzar) y las horas se separan en **Mañana** y **Tarde**. Al pie del primer paso hay un aviso discreto «Urgencia dental: contáctanos» (lleva a WhatsApp si está puesto; si no, a llamar; y sin datos, a la pestaña Tarjeta). Se agrega al calendario (Google o .ics), se puede reprogramar o cancelar, y con la agenda compartida muestra si el consultorio ya la confirmó.
+- **Perfil** (`#/<perfil>`): arriba la presentación (nombre grande, cifras —hoy 7+ años, 500+ empleados y 4.9 en Google, en `stats`— y accesos rápidos: llamar, WhatsApp, correo, guardar contacto, compartir) y, al bajar, el currículum: qué hago · dónde estudié · trabajos · empresas con las que he trabajado. `#/<perfil>/cv` abre directo en el currículum; las direcciones anteriores `#/<perfil>/inicio` también siguen funcionando.
+- **Nueva Cita**: servicio → día y hora → tu usuario (crearlo o confirmar que eres tú) → confirmar. Los días van en un **carrusel centrado**: el día elegido siempre queda en medio, con los vecinos a los lados más chicos y más claros (flechas, arrastrar, flechas del teclado o tocar el día de al lado; en teléfono sin flechas). Las horas van todas juntas, en orden, centradas y en filas parejas (siete caben en una; en teléfono, cuatro y tres). Al pie del primer paso hay un aviso discreto «Urgencia dental: contáctanos» (lleva a WhatsApp si está puesto; si no, a llamar; y sin datos, a la pestaña Contacto). Se agrega al calendario (Google o .ics), se puede reprogramar o cancelar, y con la agenda compartida muestra si el consultorio ya la confirmó.
 - **Panel** (`#/<perfil>/panel`, con cuenta): citas próximas, confirmar, cancelar, bloquear horarios e historial.
-- **Tarjeta**: tarjeta que gira con QR, teléfono/correo/web/dirección (tocar = acción, ícono = copiar), redes y datos de la empresa. "Guardar en mis contactos" descarga un .vcf.
+- **Contacto** (`#/<perfil>/contacto`), con el título «¡Contáctanos!»: tarjeta que gira con QR, teléfono/correo/web/dirección (tocar = acción, ícono = copiar), redes y datos de la empresa. "Guardar en mis contactos" descarga un .vcf.
 
 ## Servicios y horario
 Todo vive en el perfil (`js/profiles.js`):
 - `services`: la lista, en el orden en que se muestra (`id`, `name`, `duration` en minutos, `price`, `icon`). Íconos disponibles: `sparkle`, `sun`, `tooth`, `cross`, `check`, `alert`, `file`, `building`, `globe`.
 - `schedule`: por día de la semana (1 = lunes … 6 = sábado, 0 = domingo), uno o varios bloques `[abre, cierra]`. Con pausa para comer: `1: [[9, 14], [16, 18]]`; con un solo bloque: `6: [9, 14]`. Un día que no aparece es de descanso.
 - `slot`: cada cuántos minutos arranca una hora (60 = un cliente por hora); `lead`: horas mínimas de anticipación; `ahead`: cuántos días hacia adelante se puede agendar (28 si no se pone).
-- Un bloque que abre antes de las 12 se muestra como **Mañana**; el resto, como **Tarde**.
-- Horario actual del Dr. Martin Alexei: lunes a viernes de 9:00 a 14:00 y de 16:00 a 18:00 (arrancan 9, 10, 11, 12, 13 y 16, 17), sábado de 9:00 a 14:00. El texto de la pestaña Tarjeta sale de `hours` y de la fila «Horario» de `business`: cámbialos junto con `schedule`.
+- Las horas de todos los bloques salen juntas y en orden, sin separar mañana y tarde.
+- Horario actual del Dr. Martin Alexei: lunes a viernes de 9:00 a 14:00 y de 16:00 a 18:00 (arrancan 9, 10, 11, 12, 13 y 16, 17), sábado de 9:00 a 14:00. El texto de la pestaña Contacto sale de `hours` y de la fila «Horario» de `business`: cámbialos junto con `schedule`.
 
 ## Agenda compartida (Supabase)
 Con esto dos personas ya no pueden pedir la misma hora, el consultorio ve todas las citas en su panel y puede confirmarlas, cancelarlas o bloquear horarios.
