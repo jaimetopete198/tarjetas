@@ -29,7 +29,8 @@ Abre http://localhost:8771. Esta página es del **Dr. Martin Alexei** (`only: "m
 | `css/styles.css` | Diseño (Inter para el texto y Playfair Display, serif, para rótulos, fechas y pestañas) |
 | `assets/logo.svg`, `assets/favicon.svg` | Logo de MARTINALEXEI (encabezado) y favicon; se asignan en el perfil con `logo` y `favicon` |
 | `assets/trabajos/` | Fotos verticales (3:4) del carrusel de **Trabajos** del currículum; hoy 5 de muestra |
-| `assets/historias/` | Fotos y videos de las historias del carrusel del Perfil (se crea al subir la primera; ver «Historias») |
+| `assets/historias/` | Videos de las historias del carrusel del Perfil. Hoy son 8 de banco libre (Mixkit, licencia libre), pendientes de cambiar por los reels propios; ver «Historias» |
+| `assets/doctor.jpg` | Foto del doctor en el círculo de la presentación (`photo` en el perfil) |
 
 ## Agregar un cliente
 1. En `js/profiles.js` copia un bloque, cambia la clave y `slug`, y llena los datos.

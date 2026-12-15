@@ -62,8 +62,9 @@ a{color:inherit;text-decoration:none}
 /* ---------- botones ---------- */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:1px solid var(--line2);background:rgba(255,255,255,.85);border-radius:999px;padding:13px 24px;font-weight:500;letter-spacing:-.01em;transition:transform .3s var(--ease),border-color .25s,background .25s,box-shadow .3s;white-space:nowrap}
 .btn:hover{border-color:var(--text);transform:translateY(-1px)}
-.btn.main{background:var(--text);border-color:var(--text);color:#fff;font-weight:600}
-.btn.main:hover{background:#000;box-shadow:0 16px 34px -16px rgba(0,0,0,.55)}
+/* botón principal: degradado negro a dorado con un brillo suave arriba */
+.btn.main{background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,0) 55%),linear-gradient(112deg,#0b0b0d 0%,#1b1916 38%,#453823 64%,#8d7038 85%,#c6a566 100%) border-box;border-color:transparent;color:#fff;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.btn.main:hover{border-color:transparent;filter:brightness(1.1);box-shadow:0 16px 34px -16px rgba(110,84,34,.65)}
 .btn.sm{padding:9px 18px;font-size:13.5px}
 .btn:disabled{opacity:.3;pointer-events:none}
 .btn .i{font-size:17px}
@@ -130,7 +131,6 @@ a{color:inherit;text-decoration:none}
 .cv{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(28px,5vw,96px);align-items:center}
 .idx{position:relative;list-style:none;display:flex;flex-direction:column;gap:clamp(0px,.8vh,8px)}
 .idx button{display:flex;align-items:baseline;gap:16px;text-align:left;font-size:clamp(34px,min(5.6vw,10vh),92px);font-weight:700;letter-spacing:-.06em;line-height:1.04;color:#d4d4da;padding:.02em 0;transition:color .35s,transform .5s var(--ease)}
-.idx button .n{font-family:var(--serif);font-size:12px;font-weight:400;letter-spacing:.16em;color:var(--dim2);transform:translateY(-.9em)}
 .idx button:hover{color:var(--dim)}
 .idx button[aria-selected="true"]{color:var(--text);transform:translateX(12px)}
 .cv-body{min-height:calc(var(--wkw) * 1.3333 + 150px);display:flex;flex-direction:column;justify-content:center}
@@ -495,7 +495,6 @@ a.crow:hover,button.crow:hover{background:rgba(255,255,255,.85);transform:transl
   .idx{flex-direction:row;overflow-x:auto;gap:8px;scrollbar-width:none;margin:0 calc(var(--pad) * -1);padding:2px var(--pad)}
   .idx::-webkit-scrollbar{display:none}
   .idx button{font-size:15.5px;letter-spacing:-.02em;padding:11px 18px;border-radius:999px;background:rgba(246,246,247,.9);color:var(--dim);white-space:nowrap;font-weight:600}
-  .idx button .n{display:none}
   .idx button[aria-selected="true"]{background:var(--text);color:#fff;transform:none}
   .cv-body{min-height:0}
   .dnav{display:none} /* en el teléfono se desliza con el dedo o se toca el día de al lado */
@@ -517,4 +516,35 @@ a.crow:hover,button.crow:hover{background:rgba(255,255,255,.85);transform:transl
 }
 @media (hover:none){
   .ico:hover{background:rgba(255,255,255,.72);color:inherit;border-color:var(--line);transform:none}
+}
+
+/* encabezado chico: 29 % menos al bajar y en Nueva Cita, Contacto y Mi usuario */
+:root{--top-mini:calc(var(--top) * .71)}
+.top{cursor:pointer;transition:height .35s var(--ease),box-shadow .5s var(--ease)}
+.logo img{transition:width .35s var(--ease)}
+.acct .i{transition:width .35s var(--ease),height .35s var(--ease)}
+.top.compact{height:var(--top-mini)}
+.top.compact .logo img{width:calc(clamp(128px,12vw,182px) * .71)}
+.top.compact .acct{width:36px;height:36px}
+.top.compact .acct .i{width:18px;height:18px}
+.panel:not([data-panel="perfil"]),.pf-hs,.pf-cv{--top:var(--top-mini)}
+@media (max-width:960px){ .top.compact .logo img{width:calc(clamp(120px,35.2vw,152px) * .71)} }
+
+/* accesos junto a «Agendar cita»: solo el ícono, sin círculo */
+.acts{gap:6px}
+.acts .btn.main{margin-right:14px}
+.acts .ico{width:46px;height:46px;border:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;font-size:24px;color:var(--text)}
+.acts .ico .i{stroke-width:1.5}
+.acts .ico:hover{background:none;color:#8d7038;border-color:transparent;transform:translateY(-2px)}
+@media (max-width:960px){
+  .acts{justify-content:space-around;gap:4px}
+  .acts .btn.main{margin-right:0;margin-bottom:6px}
+}
+
+/* teléfono: las cifras rodean la foto sin taparle la cara */
+@media (max-width:640px){
+  .chip{padding:8px 11px;border-radius:15px}
+  .chip b,.chip.c2 b,.chip.c3 b{font-size:20px}
+  .chip span{font-size:8.5px}
+  .chip.c1{left:-22%;top:12%} .chip.c2{right:-31%;top:58%;padding:8px 11px} .chip.c3{left:-18%;bottom:-2%;padding:8px 11px}
 }

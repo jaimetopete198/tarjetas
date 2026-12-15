@@ -165,8 +165,7 @@
     return '<div class="hero"><div class="hero-txt">' +
       '<h1 class="giant rv" style="--d:1"><span>' + esc(nm[0]) + "</span>" + (nm[1] ? '<span class="l2">' + esc(nm[1]) + "</span>" : "") + "</h1>" +
       '<p class="lead rv" style="--d:2">' + esc(p.tagline).replace(/\.\s+/g, ". <br>") + "</p>" + /* cada frase en su renglón */
-      '<div class="acts rv" style="--d:3">' + acts + "</div>" +
-      '<button class="more mono rv" style="--d:4" type="button" data-go="cv">Currículum ' + ic("arrow") + "</button></div>" +
+      '<div class="acts rv" style="--d:3">' + acts + "</div></div>" +
       '<div class="vis rv" style="--d:2" id="vis"><div class="halo"></div><div class="disc" data-z="10"></div>' +
       '<div class="avatar" data-z="5">' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="' + esc(p.name) + '">' : "<b>" + esc(inits(p)) + "</b>") + "</div>" +
       (p.company ? '<div class="tagco" data-z="16">' + esc(p.company) + "</div>" : "") + chips + "</div></div>" + demo;
@@ -191,7 +190,7 @@
     box.hidden = !L.length;
     if (!L.length) { box.innerHTML = ""; return; }
     if (!L.some(function (c) { return c[0] === cvSel; })) cvSel = L[0][0];
-    var idx = L.map(function (c, i) { return '<li><button type="button" role="tab" data-cv="' + c[0] + '" aria-selected="' + (c[0] === cvSel) + '"><span class="n">0' + (i + 1) + "</span>" + c[1] + "</button></li>"; }).join("");
+    var idx = L.map(function (c, i) { return '<li><button type="button" role="tab" data-cv="' + c[0] + '" aria-selected="' + (c[0] === cvSel) + '">' + c[1] + "</button></li>"; }).join("");
     box.innerHTML = '<div class="cv"><div class="rv" style="--d:0"><ul class="idx" id="cvIdx" role="tablist" aria-label="Currículum">' + idx + '</ul></div><div class="cv-body" id="cvBody"></div></div>';
     cvShow();
   }
@@ -894,7 +893,14 @@
     if (t === "panel" && window.Panel) window.Panel.mount($("#p-panel"), p, { esc: esc, ic: ic, toast: toast, digits: digits, firstName: firstName, fmtCel: fmtCel });
     else if (window.Panel) window.Panel.leave();
     if (scroll !== false) window.scrollTo(0, 0);
+    topSize();
     fit(); hsLayout();
+  }
+  /* encabezado: 29 % más chico al bajar y en las demás pestañas */
+  function topSize() {
+    var t = $("#top"); if (!t) return;
+    t.classList.toggle("scrolled", window.scrollY > 4);
+    t.classList.toggle("compact", tab !== "perfil" || window.scrollY > 24);
   }
   function toCv() { var c = $("#pfCv"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
   function go(t) {
@@ -973,7 +979,16 @@
   }, { passive: true });
   window.addEventListener("hashchange", route);
   var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { fit(); dCenter(); timesFit(); hsLayout(); }, 80); });
-  window.addEventListener("scroll", function () { var t = $("#top"); if (t) t.classList.toggle("scrolled", window.scrollY > 4); }, { passive: true });
+  window.addEventListener("scroll", topSize, { passive: true });
+  /* tocar el encabezado recarga la página y vuelve a la vista inicial (el ícono de usuario sigue abriendo la cuenta) */
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  $("#top").addEventListener("click", function (e) {
+    if (e.target.closest(".acct")) return;
+    e.preventDefault();
+    history.replaceState(null, "", location.pathname + location.search);
+    window.scrollTo(0, 0);
+    location.reload();
+  });
   var typingT;
   document.addEventListener("focusin", function (e) { if (e.target.matches && e.target.matches("input,textarea,select")) { clearTimeout(typingT); document.body.classList.add("typing"); } });
   document.addEventListener("focusout", function () { clearTimeout(typingT); typingT = setTimeout(function () { document.body.classList.remove("typing"); }, 150); });

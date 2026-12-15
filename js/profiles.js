@@ -10,6 +10,7 @@ window.PROFILES = {
     slug: "martinalexei", accent: "#82786D",
     name: "Dr. Martin Alexei", initials: "MA",
     logo: "assets/logo.svg", favicon: "assets/favicon.svg",
+    photo: "assets/doctor.jpg",
     role: "Cirujano dentista", specialty: "Estética y rehabilitación oral",
     company: "MARTINALEXEI", city: "Guadalajara, Jal.",
     tagline: "Detrás de cada sonrisa hay una historia. Cuidarla es mi especialidad.",
@@ -56,18 +57,18 @@ window.PROFILES = {
       { q: "Puntual, claro y muy humano. Mis implantes quedaron *tan naturales* que nadie lo nota.", name: "Luis Carlos H.", tag: "Implantes" },
       { q: "Por fin un consultorio donde *te escuchan* antes de tocarte. Volvería mil veces.", name: "Daniela P.", tag: "Ortodoncia invisible" }
     ],
-    /* Historias: carrusel giratorio de pantallas de celular (como las de Instagram). Estas son de muestra (sin "src").
-       Para poner las tuyas sube los archivos a assets/historias/ y escribe, por cada una:
-       { src: "assets/historias/01.jpg" }   o   { src: "assets/historias/02.mp4", poster: "assets/historias/02.jpg" } */
+    /* Historias: carrusel giratorio de pantallas de celular. Videos verticales cortos y sin audio en assets/historias/.
+       Los de ahora son de banco libre (Mixkit, licencia libre): cámbialos por los reels propios con el mismo formato:
+       { src: "assets/historias/02.mp4", poster: "assets/historias/02.jpg" }   o una foto: { src: "assets/historias/01.jpg" } */
     stories: [
-      { title: "Limpieza", tone: 0 },
-      { title: "Blanqueamiento", tone: 1 },
-      { title: "Implantes", tone: 2 },
-      { title: "Cirugía oral", tone: 3 },
-      { title: "Tu primera visita", tone: 4 },
-      { title: "El consultorio", tone: 5 },
-      { title: "Tecnología digital", tone: 6 },
-      { title: "Cuidado diario", tone: 7 }
+      { title: "Limpieza", src: "assets/historias/limpieza.mp4", poster: "assets/historias/limpieza.jpg" },
+      { title: "Diagnóstico", src: "assets/historias/diagnostico.mp4", poster: "assets/historias/diagnostico.jpg" },
+      { title: "Tu primera visita", src: "assets/historias/primera-visita.mp4", poster: "assets/historias/primera-visita.jpg" },
+      { title: "Tecnología digital", src: "assets/historias/tecnologia.mp4", poster: "assets/historias/tecnologia.jpg" },
+      { title: "Procedimientos", src: "assets/historias/procedimientos.mp4", poster: "assets/historias/procedimientos.jpg" },
+      { title: "El consultorio", src: "assets/historias/consultorio.mp4", poster: "assets/historias/consultorio.jpg" },
+      { title: "Revisión", src: "assets/historias/revision.mp4", poster: "assets/historias/revision.jpg" },
+      { title: "Cuidado diario", src: "assets/historias/cuidado.mp4", poster: "assets/historias/cuidado.jpg" }
     ],
     services: [
       { id: "lim", name: "Limpieza dental y valoración clínica", desc: "Prevención, diagnóstico y cuidado de la salud bucal.", duration: 60, price: "Desde $800", icon: "sparkle" },
