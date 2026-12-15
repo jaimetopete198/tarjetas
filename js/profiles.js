@@ -173,4 +173,4 @@ window.PROFILES = {
    avisoVersion: versión del aviso de privacidad (privacidad.html). Cámbiala
             cada vez que cambies ese texto: la base guarda cuál aceptó cada cliente.
    ============================================================ */
-window.TARJETAS = { baseUrl: "", demo: false, default: "martinalexei", only: "martinalexei", cloud: { url: "", key: "" }, avisos: [], avisoVersion: "2026-12-15" };
+window.TARJETAS = { baseUrl: "", demo: false, default: "martinalexei", only: "martinalexei", cloud: { url: "https://otsigsryldidziqhrwwu.supabase.co", key: "sb_publishable_v4HLDScJ8T5fkrky8er7sw_ETOUYqpn" }, avisos: [], avisoVersion: "2026-12-15" };
