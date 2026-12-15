@@ -23,32 +23,51 @@ window.PROFILES = {
       { k: "globe", label: "Sitio web", handle: "martinalexei", url: "https://jaimetopete198.github.io/martinalexei/" }
     ],
     business: [["Empresa", "MARTINALEXEI Odontología"], ["Giro", "Salud dental estética"], ["Cédula", "0000000"], ["Dirección", "Av. Ejemplo 123, Guadalajara"], ["Horario", "Lun–Vie 9–14 h y 16–18 h · Sáb 9–14 h"]],
-    stats: [["7+", "años"], ["500+", "tratamientos"], ["4.9", "en Google"]],
+    stats: [["7+", "años"], ["100+", "tratamientos"], ["4.9", "en Google"]],
     does: "Diseño sonrisas con tecnología digital: blanqueamiento, carillas, ortodoncia invisible e implantes.",
     skills: ["Estética dental", "Ortodoncia invisible", "Implantes", "Urgencias"],
+    /* Misión y Visión: dos párrafos breves. El primero, quién soy y qué me apasiona (más profesional y apasionado). El segundo, la misión y la visión
+       ("Misión:" y "Visión:" salen en negritas). OJO: son textos de MUESTRA, se cambian por los del doctor. */
+    about: [
+      "Soy cirujano dentista con especialidad en rehabilitación oral. Me apasiona devolverle a cada persona una sonrisa sana, natural y segura, y lo hago con tecnología digital, planeación a la medida y un trato cercano. Para mí, cada tratamiento es una historia que merece cuidarse.",
+      "Misión: ofrecer atención dental estética y de calidad, con honestidad y calidez, para que cada paciente se sienta en confianza desde su primera cita. Visión: ser la clínica de referencia en Guadalajara para quien quiere cuidar su sonrisa toda la vida."
+    ],
+    /* Formación: una línea de tiempo (se ordena sola por año). "kind" (opcional) es una etiqueta chica arriba del año, por ejemplo kind: "Posgrado". */
     studies: [
       { year: "2014", title: "Especialidad en Rehabilitación Oral", school: "Universidad de Guadalajara" },
       { year: "2012", title: "Cirujano Dentista", school: "Universidad de Guadalajara" },
       { year: "2018", title: "Certificación en alineadores invisibles", school: "Instituto de Ortodoncia Digital" }
     ],
+    /* Trabajos: carrusel de fotos verticales (3:4). Cada una lleva su "img"; abajo se lee el título y "type · year · result".
+       Las fotos de muestra salen de assets/trabajos/. Para poner las reales, súbelas ahí (vertical 3:4, unos 720×960 px, sin texto encima)
+       y cambia las rutas. Sin ninguna "img" se muestra una lista. */
     works: [
-      { title: "Diseño de sonrisa completo", type: "Carillas de porcelana", year: "2026", result: "8 piezas en 2 citas" },
-      { title: "Blanqueamiento profesional", type: "Estética", year: "2026", result: "6 tonos más claro en 1 sesión" },
-      { title: "Rehabilitación con implantes", type: "Cirugía guiada", year: "2025", result: "Resultado natural y duradero" }
+      { img: "assets/trabajos/01-sonrisa.jpg", title: "Diseño de sonrisa completo", type: "Carillas de porcelana", year: "2026", result: "8 piezas en 2 citas" },
+      { img: "assets/trabajos/02-blanqueamiento.jpg", title: "Blanqueamiento profesional", type: "Estética", year: "2026", result: "6 tonos más claro en 1 sesión" },
+      { img: "assets/trabajos/03-implantes.jpg", title: "Rehabilitación con implantes", type: "Cirugía guiada", year: "2025", result: "Resultado natural y duradero" },
+      { img: "assets/trabajos/04-alineadores.jpg", title: "Ortodoncia invisible", type: "Alineadores", year: "2026", result: "Sonrisa alineada sin brackets" },
+      { img: "assets/trabajos/05-diagnostico.jpg", title: "Planeación digital", type: "Diagnóstico por imagen", year: "2025", result: "Cada caso, a la medida" }
     ],
-    clients: ["Estudio Creativo MX", "Casa Productora", "Clínica del Valle", "Agencia Talento"],
+    /* Clientes: frases de pacientes, una a la vez y en grande. Lo que va entre *asteriscos* sale resaltado.
+       OJO: son frases de MUESTRA, se cambian por las de pacientes reales (con su permiso). */
+    reviews: [
+      { q: "Llegué con miedo al dentista y salí con una sonrisa nueva. *El trato del doctor* es lo que hace la diferencia.", name: "Mariana R.", tag: "Diseño de sonrisa" },
+      { q: "Nunca me sentí apurada. Me explicó todo con calma y *me trató como persona*, no como un paciente más.", name: "Sofía M.", tag: "Blanqueamiento" },
+      { q: "Puntual, claro y muy humano. Mis implantes quedaron *tan naturales* que nadie lo nota.", name: "Luis Carlos H.", tag: "Implantes" },
+      { q: "Por fin un consultorio donde *te escuchan* antes de tocarte. Volvería mil veces.", name: "Daniela P.", tag: "Ortodoncia invisible" }
+    ],
     /* Historias: carrusel giratorio de pantallas de celular (como las de Instagram). Estas son de muestra (sin "src").
        Para poner las tuyas sube los archivos a assets/historias/ y escribe, por cada una:
        { src: "assets/historias/01.jpg" }   o   { src: "assets/historias/02.mp4", poster: "assets/historias/02.jpg" } */
     stories: [
-      { title: "Limpieza", icon: "sparkle", tone: 0 },
-      { title: "Blanqueamiento", icon: "sun", tone: 1 },
-      { title: "Implantes", icon: "tooth", tone: 2 },
-      { title: "Cirugía oral", icon: "cross", tone: 3 },
-      { title: "Tu primera visita", icon: "play", tone: 4 },
-      { title: "El consultorio", icon: "play", tone: 5 },
-      { title: "Tecnología digital", icon: "play", tone: 6 },
-      { title: "Cuidado diario", icon: "play", tone: 7 }
+      { title: "Limpieza", tone: 0 },
+      { title: "Blanqueamiento", tone: 1 },
+      { title: "Implantes", tone: 2 },
+      { title: "Cirugía oral", tone: 3 },
+      { title: "Tu primera visita", tone: 4 },
+      { title: "El consultorio", tone: 5 },
+      { title: "Tecnología digital", tone: 6 },
+      { title: "Cuidado diario", tone: 7 }
     ],
     services: [
       { id: "lim", name: "Limpieza dental y valoración clínica", desc: "Prevención, diagnóstico y cuidado de la salud bucal.", duration: 60, price: "Desde $800", icon: "sparkle" },

@@ -19,7 +19,7 @@
   /* pestañas flotantes abajo: Perfil (presentación + currículum), Nueva Cita, Contacto */
   var TABS = [["perfil", "Perfil"], ["cita", "Nueva Cita"], ["contacto", "Contacto"]];
   var ALIAS = { inicio: "perfil", cv: "perfil" }; /* direcciones anteriores */
-  var p = null, tab = "perfil", cvSel = "hago", stSel = "contacto";
+  var p = null, tab = "perfil", cvSel = "mision", stSel = "contacto";
   var B = {}; /* estado de la cita en curso */
 
   /* ---------- utilidades ---------- */
@@ -130,7 +130,7 @@
 
   /* ---------- montar perfil ---------- */
   function mount(slug) {
-    p = P[slug]; tab = "perfil"; cvSel = "hago"; stSel = "contacto"; B = { step: 1 };
+    p = P[slug]; tab = "perfil"; cvSel = "mision"; stSel = "contacto"; B = { step: 1 };
     document.documentElement.style.setProperty("--ac", p.accent || "#82786D");
     document.title = p.name + " · " + p.role;
     var ini = inits(p);
@@ -164,39 +164,163 @@
   }
 
   /* ---------- 2 · currículum ---------- */
-  var CV = [["hago", "Qué hago"], ["estudios", "Dónde estudié"], ["trabajos", "Trabajos"], ["empresas", "Empresas"]];
-  /* una sección sin datos no se muestra: un perfil a medio llenar no enseña pestañas vacías */
-  function cvHas(k) {
-    if (k === "hago") return !!(p.does || (p.skills || []).length);
-    if (k === "estudios") return (p.studies || []).length > 0;
-    if (k === "trabajos") return (p.works || []).length > 0;
-    return (p.clients || []).length > 0;
+  /* Los títulos son los del diseño publicado (letra gruesa en gris y el elegido en negro, con su numerito):
+     Misión y Visión · Trabajos · Formación · Clientes. Una sección sin datos no se muestra.
+     Si el perfil no trae "about" ni "reviews" (los de ejemplo), la primera se llama "Qué hago" y la última "Empresas", y se ven como lista. */
+  function cvList() {
+    var L = [], rv = (p.reviews || []).length > 0;
+    if (p.about || p.does || (p.skills || []).length) L.push(["mision", p.about ? "Misión y Visión" : "Qué hago"]);
+    if ((p.works || []).length) L.push(["trabajos", "Trabajos"]);
+    if ((p.studies || []).length) L.push(["formacion", "Formación"]);
+    if (rv || (p.clients || []).length) L.push(["clientes", rv ? "Clientes" : "Empresas"]);
+    return L;
   }
   function renderCV() {
-    var L = CV.filter(function (c) { return cvHas(c[0]); }), box = $("#pfCv"), more = $(".pf-hero .more");
+    var L = cvList(), box = $("#pfCv"), more = $(".pf-hero .more");
+    csStop();
     if (more) more.hidden = !L.length;
     box.hidden = !L.length;
     if (!L.length) { box.innerHTML = ""; return; }
     if (!L.some(function (c) { return c[0] === cvSel; })) cvSel = L[0][0];
-    var idx = L.map(function (c) { return '<li><button type="button" role="tab" data-cv="' + c[0] + '" aria-selected="' + (c[0] === cvSel) + '">' + c[1] + "</button></li>"; }).join("");
-    box.innerHTML = '<div class="cv"><div class="rv" style="--d:0"><ul class="idx" id="cvIdx" role="tablist" aria-label="Currículum">' + idx + '</ul></div><div class="cv-body" id="cvBody">' + cvBody() + "</div></div>";
-    cvInk();
+    var idx = L.map(function (c, i) { return '<li><button type="button" role="tab" data-cv="' + c[0] + '" aria-selected="' + (c[0] === cvSel) + '"><span class="n">0' + (i + 1) + "</span>" + c[1] + "</button></li>"; }).join("");
+    box.innerHTML = '<div class="cv"><div class="rv" style="--d:0"><ul class="idx" id="cvIdx" role="tablist" aria-label="Currículum">' + idx + '</ul></div><div class="cv-body" id="cvBody"></div></div>';
+    cvShow();
   }
-  /* la línea fina del índice se desliza hasta la sección elegida (con el panel oculto no mide nada y se ajusta al mostrarlo) */
-  function cvInk(scrollTab) {
+  function cvShow() { var b = $("#cvBody"); csStop(); if (!b) return; b.innerHTML = cvBody(); csInit(); }
+  /* teléfono: los títulos se deslizan de lado y el elegido queda centrado a la vista */
+  function cvTabs() {
     var ul = $("#cvIdx"), b = ul && ul.querySelector('[aria-selected="true"]');
-    if (!b || !b.offsetHeight) return;
-    ul.style.setProperty("--y", b.offsetTop + "px"); ul.style.setProperty("--h", b.offsetHeight + "px");
-    /* teléfono: el índice se desliza de lado y la pestaña elegida queda centrada a la vista */
-    if (scrollTab && ul.scrollWidth > ul.clientWidth + 1) ul.scrollTo({ left: b.offsetLeft - (ul.clientWidth - b.offsetWidth) / 2, behavior: "smooth" });
+    if (b && ul.scrollWidth > ul.clientWidth + 1) ul.scrollTo({ left: b.offsetLeft - (ul.clientWidth - b.offsetWidth) / 2, behavior: "smooth" });
   }
   function cvBody() {
     var n = 0, d = function () { return ' style="--i:' + n++ + '"'; }; /* --i: orden de entrada, cada renglón aparece un poco después del anterior */
-    if (cvSel === "hago") return (p.does ? '<p class="big"' + d() + ">" + esc(p.does) + "</p>" : "") +
+    if (cvSel === "mision") return mvHTML(d);
+    if (cvSel === "trabajos") return wkHTML(d);
+    if (cvSel === "formacion") return fmHTML();
+    return qtHTML(d);
+  }
+
+  /* Misión y Visión: dos párrafos. El primero, quién soy y qué me apasiona; el segundo, la misión y la visión
+     ("Misión:" y "Visión:" salen en negritas). Sin "about" se ve lo de antes: lo que hago y sus etiquetas. */
+  function mvHTML(d) {
+    var A = [].concat(p.about || []).filter(Boolean);
+    if (A.length) return '<div class="mv">' + A.map(function (t, i) {
+      return i ? '<p class="mv2"' + d() + ">" + esc(t).replace(/(^|\s)(Misión|Visión):/g, "$1<b>$2:</b>") + "</p>" : '<p class="big"' + d() + ">" + esc(t) + "</p>";
+    }).join("") + "</div>";
+    return (p.does ? '<p class="big"' + d() + ">" + esc(p.does) + "</p>" : "") +
       ((p.skills || []).length ? '<div class="tags"' + d() + ">" + p.skills.map(function (s) { return "<span>" + esc(s) + "</span>"; }).join("") + "</div>" : "");
-    if (cvSel === "estudios") return '<div class="rows">' + (p.studies || []).map(function (s) { return '<div class="row"' + d() + '><span class="yr">' + esc(s.year) + "</span><div><b>" + esc(s.title) + "</b><small>" + esc(s.school) + "</small></div></div>"; }).join("") + "</div>";
-    if (cvSel === "trabajos") return '<div class="rows">' + (p.works || []).map(function (w) { return '<div class="row work"' + d() + "><div><b>" + esc(w.title) + "</b><small>" + esc([w.type, w.year].filter(Boolean).join(" · ")) + '</small></div><span class="res">' + esc(w.result) + "</span></div>"; }).join("") + "</div>";
-    return '<span class="mono cap"' + d() + '>He trabajado con</span><div class="cos">' + (p.clients || []).map(function (c) { return "<span" + d() + ">" + esc(c) + "</span>"; }).join("") + "</div>";
+  }
+
+  /* Trabajos: fotos verticales que flotan y giran; abajo, el título y los datos del trabajo. Un trabajo sin "img" no entra al carrusel;
+     si ninguno trae foto se ve la lista de siempre. */
+  function wkList() { return (p.works || []).filter(function (w) { return w.img; }); }
+  function wkHTML(d) {
+    var L = wkList(), ring;
+    if (!L.length) return '<div class="rows">' + (p.works || []).map(function (w) { return '<div class="row work"' + d() + "><div><b>" + esc(w.title) + "</b><small>" + esc([w.type, w.year].filter(Boolean).join(" · ")) + '</small></div><span class="res">' + esc(w.result) + "</span></div>"; }).join("") + "</div>";
+    ring = L.slice(); while (ring.length < 5) ring = ring.concat(L); /* para que dé la vuelta siempre hay al menos 5 */
+    return '<div class="wk"><div class="wk-stage" tabindex="0" aria-label="Trabajos. Con las flechas del teclado cambian.">' +
+      ring.map(function (w) { return '<figure class="wk-it"><img src="' + esc(w.img) + '" alt="' + esc(w.title) + '" draggable="false"></figure>'; }).join("") + "</div>" +
+      '<div class="wk-cap"><button class="wk-nav" type="button" data-wk="-1" aria-label="Trabajo anterior">' + ic("back") + '</button><div class="wk-txt" id="wkTxt" aria-live="polite"></div>' +
+      '<button class="wk-nav" type="button" data-wk="1" aria-label="Trabajo siguiente">' + ic("arrow") + "</button></div></div>";
+  }
+
+  /* Formación: línea de tiempo. Cada estudio queda en su año (separados según los años, sin que se amontonen). */
+  function fmList() {
+    var S = (p.studies || []).map(function (s, i) { return { s: s, y: parseInt(s.year, 10), i: i }; }), ok = S.every(function (x) { return isFinite(x.y); }), n, lo, hi;
+    if (ok) S.sort(function (a, b) { return a.y - b.y || a.i - b.i; });
+    n = S.length; lo = n ? S[0].y : 0; hi = n ? S[n - 1].y : 0;
+    return S.map(function (x, i) {
+      var eq = n > 1 ? i / (n - 1) : 0, pr = ok && hi > lo ? (x.y - lo) / (hi - lo) : eq;
+      return { s: x.s, x: Math.round((.55 * pr + .45 * eq) * 1000) / 10 };
+    });
+  }
+  function fmMain(s) {
+    return (s.kind ? '<span class="mono fm-kind">' + esc(s.kind) + "</span>" : "") + '<span class="fm-year">' + esc(s.year) + '</span><b class="fm-title">' + esc(s.title) + '</b><span class="fm-school">' + esc(s.school) + "</span>";
+  }
+  function fmHTML() {
+    return '<div class="fm" tabindex="0" role="group" aria-label="Formación. Con las flechas del teclado cambia el estudio.">' +
+      '<div class="fm-main" aria-live="polite"></div>' +
+      '<div class="fm-line" role="tablist" aria-label="Años"><span class="fm-track"><span class="fm-fill"></span></span>' +
+      fmList().map(function (f, i) { return '<button type="button" class="fm-dot" role="tab" data-fm="' + i + '" data-x="' + f.x + '" style="--x:' + f.x + '%" aria-selected="false">' + esc(f.s.year) + "</button>"; }).join("") + "</div></div>";
+  }
+
+  /* Clientes: frases de pacientes, una a la vez y en grande. Lo que va entre asteriscos sale resaltado.
+     Sin "reviews" se ve la lista de empresas de antes. */
+  function qtHTML(d) {
+    var R = p.reviews || [];
+    if (!R.length) return '<span class="mono cap"' + d() + '>He trabajado con</span><div class="cos">' + (p.clients || []).map(function (c) { return "<span" + d() + ">" + esc(c) + "</span>"; }).join("") + "</div>";
+    return '<div class="qt" tabindex="0" role="group" aria-roledescription="carrusel" aria-label="Clientes. Con las flechas del teclado cambia la frase.">' +
+      '<div class="qt-stage">' + R.map(function (r) {
+        return '<blockquote class="qt-it"><p>' + esc(r.q).replace(/\*([^*]+)\*/g, "<em>$1</em>") + "</p><footer><b>" + esc(r.name) + "</b>" + (r.tag ? "<span>" + esc(r.tag) + "</span>" : "") + "</footer></blockquote>";
+      }).join("") + "</div>" +
+      (R.length > 1 ? '<div class="qt-dots">' + R.map(function (r, i) { return '<button type="button" data-qt="' + i + '" aria-label="Frase ' + (i + 1) + '" aria-current="false"></button>'; }).join("") + "</div>" : "") + "</div>";
+  }
+
+  /* ---------- motor de las tres secciones con movimiento ---------- */
+  /* Cada pieza lleva data-o = su lugar respecto a la elegida (0 = en medio, -1 a la izquierda, 1 a la derecha); el resto lo hace el CSS con
+     transiciones. Trabajos y Clientes dan la vuelta solos (se detienen con el puntero encima, con el foco, fuera de pantalla o si se pidió menos
+     movimiento); Formación no. Se maneja con flechas del teclado, deslizando, tocando una foto de los lados, o con botones y puntos. */
+  var CS = null;
+  function csStop() { var S = CS; if (!S) return; clearTimeout(S.timer); if (S.io) S.io.disconnect(); CS = null; }
+  function csSwap(el) { el.classList.remove("swap"); void el.offsetWidth; el.classList.add("swap"); }
+  function csInit() {
+    var k = { trabajos: "wk", formacion: "fm", clientes: "qt" }[cvSel], root = k && $("#cvBody ." + k), S, fx, x0 = null, y0 = 0, id = -1, moved = false, down = null;
+    if (!root) return;
+    fx = k === "wk" ? $(".wk-stage", root) : root;
+    S = CS = { k: k, root: root, i: 0, loop: k !== "fm", auto: k === "wk" ? 4800 : k === "qt" ? 7500 : 0, timer: 0, hover: false, focus: false, vis: !window.IntersectionObserver, io: null };
+    if (k === "wk") { S.items = $$(".wk-it", root); S.list = wkList(); S.n = S.list.length; S.txt = $("#wkTxt", root); }
+    else if (k === "fm") { S.items = $$(".fm-dot", root); S.n = S.items.length; S.studies = fmList().map(function (f) { return f.s; }); S.main = $(".fm-main", root); S.pos = S.items.map(function (b) { return parseFloat(b.dataset.x) || 0; }); }
+    else { S.items = $$(".qt-it", root); S.n = S.items.length; S.dots = $$(".qt-dots button", root); }
+    S.R = S.items.length;
+    csPaint(true);
+    /* deslizar con el dedo o el mouse, o tocar una foto de los lados */
+    root.addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse" && e.button !== 0) return; x0 = e.clientX; y0 = e.clientY; id = e.pointerId; moved = false; down = e.target.closest(".wk-it"); });
+    root.addEventListener("pointermove", function (e) { if (x0 !== null && e.pointerId === id && Math.abs(e.clientX - x0) > 7) moved = true; });
+    function end(e) {
+      if (x0 === null || e.pointerId !== id) return;
+      var dx = e.clientX - x0, dy = e.clientY - y0, el = down; x0 = null; down = null;
+      if (e.type !== "pointerup") return;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) csGo(dx < 0 ? 1 : -1);
+      else if (!moved && el && k === "wk" && +el.dataset.o) csGo(+el.dataset.o);
+    }
+    root.addEventListener("pointerup", end); root.addEventListener("pointercancel", end);
+    root.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") { S.hover = true; csAuto(); } });
+    root.addEventListener("pointerleave", function () { S.hover = false; csAuto(); });
+    fx.addEventListener("focus", function () { S.focus = fx.matches(":focus-visible"); csAuto(); }); /* solo el foco del teclado detiene el giro, no un clic */
+    fx.addEventListener("blur", function () { S.focus = false; csAuto(); });
+    fx.addEventListener("keydown", function (e) { if (e.key === "ArrowLeft") { e.preventDefault(); csGo(-1); } else if (e.key === "ArrowRight") { e.preventDefault(); csGo(1); } });
+    if (window.IntersectionObserver) {
+      S.io = new IntersectionObserver(function (en) { var v = en[0].isIntersecting; if (v !== S.vis) { S.vis = v; csAuto(); } }, { threshold: .3 });
+      S.io.observe(root);
+    }
+  }
+  function csPaint(first) {
+    var S = CS; if (!S) return;
+    if (S.k === "wk") {
+      S.items.forEach(function (el, c) { var o = c - S.i; o -= S.R * Math.round(o / S.R); el.dataset.o = o; el.setAttribute("aria-hidden", o ? "true" : "false"); });
+      var w = S.list[S.i % S.n];
+      S.txt.innerHTML = "<b>" + esc(w.title) + "</b><small>" + esc([w.type, w.year, w.result].filter(Boolean).join(" · ")) + "</small>";
+      if (!first) csSwap(S.txt);
+    } else if (S.k === "fm") {
+      S.main.innerHTML = fmMain(S.studies[S.i]); if (!first) csSwap(S.main);
+      S.items.forEach(function (b, j) { b.setAttribute("aria-selected", j === S.i); b.classList.toggle("past", j < S.i); });
+      S.root.style.setProperty("--p", S.pos[S.i] + "%");
+    } else {
+      S.items.forEach(function (el, c) { el.dataset.o = c - S.i; el.setAttribute("aria-hidden", c === S.i ? "false" : "true"); });
+      S.dots.forEach(function (b, j) { b.setAttribute("aria-current", j === S.i); });
+    }
+  }
+  function csSet(i) {
+    var S = CS; if (!S) return;
+    i = S.loop ? ((i % S.R) + S.R) % S.R : Math.max(0, Math.min(S.R - 1, i));
+    if (i !== S.i) { S.i = i; csPaint(); }
+    csAuto();
+  }
+  function csGo(d) { if (CS) csSet(CS.i + d); }
+  function csAuto() {
+    var S = CS; if (!S) return;
+    clearTimeout(S.timer);
+    if (S.auto && S.n > 1 && S.vis && !S.hover && !S.focus && !document.hidden && !REDUCE) S.timer = setTimeout(function () { csGo(1); }, S.auto);
   }
 
   /* ---------- 1b · historias: carrusel giratorio de pantallas de celular ---------- */
@@ -222,7 +346,7 @@
     if (s.src) inner = vid
       ? '<video class="hs-media" src="' + esc(s.src) + '"' + (s.poster ? ' poster="' + esc(s.poster) + '"' : "") + ' muted loop playsinline preload="metadata" tabindex="-1"></video>'
       : '<img class="hs-media" src="' + esc(s.src) + '" alt="' + esc(s.title || "") + '" loading="lazy" draggable="false">';
-    else inner = '<div class="hs-ph hs-t' + (((s.tone != null ? s.tone : j) % 8 + 8) % 8) + '"><span class="hs-bars"><i></i><i></i><i></i></span><span class="hs-ico">' + ic(s.icon || "play") + '</span><span class="hs-cap">' + esc(s.title || "") + "</span></div>";
+    else inner = '<div class="hs-ph hs-t' + (((s.tone != null ? s.tone : j) % 8 + 8) % 8) + '"></div>';
     return '<article class="hs-card" style="visibility:hidden" role="group" aria-roledescription="historia" aria-label="' + esc((s.title || "Historia") + " (" + (i + 1) + " de " + n + ")") + '"><div class="hs-screen">' + inner + "</div></article>";
   }
   function hsRender() {
@@ -244,11 +368,11 @@
     var S = HS; if (!S) return;
     var cw = S.stage.clientWidth; if (!cw) return; /* panel oculto: se mide al mostrarlo */
     var phone = cw < 520, F = cw >= 900 ? 4 : 2, W;
-    if (F === 4) W = Math.min(226, cw / 6.15);
-    else if (!phone) W = Math.min(226, cw / 4.2);
-    else W = Math.min(196, (cw - 40) / 2.14);
+    if (F === 4) W = Math.min(226, cw / 6.65);
+    else if (!phone) W = Math.min(226, cw / 4.45);
+    else W = Math.min(196, (cw - 40) / 2.26);
     W = Math.round(W);
-    S.mode = phone ? "m" : "d"; S.W = W; S.H = Math.round(W * 16 / 9); S.pitch = W * 1.14;
+    S.mode = phone ? "m" : "d"; S.W = W; S.H = Math.round(W * 16 / 9); S.pitch = W * 1.22;
     S.stage.style.setProperty("--hw", W + "px"); S.stage.style.setProperty("--hh", S.H + "px");
     S.stage.style.height = (S.H + Math.round(W * .36)) + "px";
     if (S.F !== F) { S.F = F; S.t = S.target = (F - 1) / 2; }
@@ -343,7 +467,7 @@
       S.io.observe(S.box);
     } else S.vis = true;
   }
-  document.addEventListener("visibilitychange", function () { hsAuto(); hsMedia(); });
+  document.addEventListener("visibilitychange", function () { hsAuto(); hsMedia(); csAuto(); });
 
   /* ---------- 3 · cita en 4 pasos ---------- */
   var STEPS = ["Servicio", "Día y hora", "Tus datos", "Confirmar"];
@@ -734,7 +858,7 @@
     if (t === "panel" && window.Panel) window.Panel.mount($("#p-panel"), p, { esc: esc, ic: ic, toast: toast, digits: digits, firstName: firstName, fmtCel: fmtCel });
     else if (window.Panel) window.Panel.leave();
     if (scroll !== false) window.scrollTo(0, 0);
-    fit(); cvInk(); hsLayout();
+    fit(); hsLayout();
   }
   function toCv() { var c = $("#pfCv"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
   function go(t) {
@@ -768,7 +892,7 @@
     if (el.dataset.ac) { AC = el.dataset.ac; renderCuenta(); return; }
     if (el.dataset.go) { go(el.dataset.go); return; }
     if (el.dataset.tab) { go(el.dataset.tab); return; }
-    if (el.dataset.cv) { cvSel = el.dataset.cv; $$("[data-cv]").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.cv === cvSel); }); $("#cvBody").innerHTML = cvBody(); cvInk(true); return; }
+    if (el.dataset.cv) { cvSel = el.dataset.cv; $$("[data-cv]").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.cv === cvSel); }); cvShow(); cvTabs(); return; }
     if (el.dataset.st) { stSel = el.dataset.st; $$("[data-st]").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.st === stSel); }); var sb = $("#stBody"); sb.innerHTML = stBody(); sb.classList.remove("swap"); void sb.offsetWidth; sb.classList.add("swap"); return; }
     var a = el.dataset.act; if (!a) return;
     if (a === "save") saveContact();
@@ -780,10 +904,15 @@
   });
   document.addEventListener("keydown", function (e) {
     if (e.target.matches && e.target.matches("[data-copy]") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); copy(e.target.dataset.copy); return; }
-    if (e.target.closest && e.target.closest("input,textarea,select,.dcar,.hs-stage")) return; /* en esos, las flechas son suyas */
+    if (e.target.closest && e.target.closest("input,textarea,select,.dcar,.hs-stage,.wk,.fm,.qt")) return; /* en esos, las flechas son suyas */
     var i = TABS.map(function (t) { return t[0]; }).indexOf(tab);
     if (i < 0) return;
     if (e.key === "ArrowRight" && i < TABS.length - 1) go(TABS[i + 1][0]); else if (e.key === "ArrowLeft" && i > 0) go(TABS[i - 1][0]);
+  });
+  /* Trabajos (botones), Formación (años) y Clientes (puntos) */
+  document.addEventListener("click", function (e) {
+    var b = CS && e.target.closest("[data-wk],[data-fm],[data-qt]"); if (!b) return;
+    if (b.dataset.wk) csGo(+b.dataset.wk); else csSet(+(b.dataset.fm != null ? b.dataset.fm : b.dataset.qt));
   });
   document.addEventListener("submit", function (e) { if (/^(aform|lform|cform)$/.test(e.target.id)) onAcctSubmit(e); });
   /* vista previa del usuario mientras escribe, y borrador por si regresa un paso */
@@ -807,7 +936,7 @@
     });
   }, { passive: true });
   window.addEventListener("hashchange", route);
-  var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { fit(); dCenter(); timesFit(); cvInk(); hsLayout(); }, 80); });
+  var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { fit(); dCenter(); timesFit(); hsLayout(); }, 80); });
   window.addEventListener("scroll", function () { var t = $("#top"); if (t) t.classList.toggle("scrolled", window.scrollY > 4); }, { passive: true });
   var typingT;
   document.addEventListener("focusin", function (e) { if (e.target.matches && e.target.matches("input,textarea,select")) { clearTimeout(typingT); document.body.classList.add("typing"); } });
@@ -815,6 +944,6 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden && tab === "cita") syncMine(); });
 
   route();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(); cvInk(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(); });
   window.__tarjetas = { go: go, state: function () { return { p: p && p.slug, tab: tab, B: B, cloud: CLOUD }; } };
 })();

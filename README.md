@@ -23,6 +23,7 @@ Abre http://localhost:8771. Esta página es del **Dr. Martin Alexei** (`only: "m
 | `js/qr.js` | Generador de QR propio (sin librerías); comprobado con lector real hasta 209 caracteres |
 | `css/styles.css` | Diseño (Inter para el texto y Playfair Display, serif, para rótulos, fechas y pestañas) |
 | `assets/logo.svg`, `assets/favicon.svg` | Logo de MARTINALEXEI (encabezado) y favicon; se asignan en el perfil con `logo` y `favicon` |
+| `assets/trabajos/` | Fotos verticales (3:4) del carrusel de **Trabajos** del currículum; hoy 5 de muestra |
 | `assets/historias/` | Fotos y videos de las historias del carrusel del Perfil (se crea al subir la primera; ver «Historias») |
 
 ## Agregar un cliente
@@ -37,17 +38,21 @@ Abre http://localhost:8771. Esta página es del **Dr. Martin Alexei** (`only: "m
 - **Pestañas flotantes**, centradas abajo y sin contenedor: **Perfil**, **Nueva Cita** y **Contacto**, en la letra de los títulos (Inter), chicas y en gris claro; la elegida va en negritas y en negro. En teléfono se esconden mientras escribes en un formulario.
 - **Mi usuario** (ícono del encabezado, `#/<perfil>/cuenta`): login rápido para el paciente con nombre, apellido, celular y correo. El usuario se arma solo: **nombre + 2 primeras letras del apellido** (Ana Pérez → `anape`). Si ya existe, se añade la siguiente letra: `anaper`, `anapere`… y si el apellido se acaba, un número. Con el usuario ya no se vuelven a escribir los datos al agendar.
 - **Perfil** (`#/<perfil>`): de arriba abajo, tres bloques.
-  1. **Presentación**: nombre grande, la frase (`tagline`; cada oración va en su propio renglón), cifras (`stats`: hoy 7+ años, 500+ tratamientos y 4.9 en Google) y accesos rápidos: llamar, WhatsApp, correo, guardar contacto, compartir.
-  2. **Historias**: un carrusel giratorio de pantallas con forma de celular (9:16), como lo que se sube a Instagram. En laptop y tableta horizontal se ven **4 de frente y 1 a cada lado**, más lejos, más chica y difuminada; en tableta vertical y teléfono, 2 de frente y 1 a cada lado (en teléfono las de los lados asoman por la orilla). Gira sola cada 3.6 s (se detiene al pasar el mouse, al enfocarlo con el teclado, al arrastrar o si el visitante pidió menos movimiento) y también con el dedo o el mouse (arrastrar), con las flechas de abajo, con ← → del teclado o tocando una pantalla de los lados.
-  3. **Currículum**: qué hago · dónde estudié · trabajos · empresas con las que he trabajado, en letra serif y sin números; la raya de la izquierda se desliza a la sección elegida (en teléfono son pestañas con subrayado que se deslizan de lado). Una sección sin datos se oculta sola, y si no hay ninguna desaparece también el bloque y el enlace «Currículum ↓».
+  1. **Presentación**: nombre grande, la frase (`tagline`; cada oración va en su propio renglón), cifras (`stats`: hoy 7+ años, 100+ tratamientos y 4.9 en Google) y accesos rápidos: llamar, WhatsApp, correo, guardar contacto, compartir.
+  2. **Historias**: un carrusel giratorio de pantallas con forma de celular (9:16), como lo que se sube a Instagram, pero **sin marcos ni cajas**: solo la pantalla flotando sobre el blanco, con esquinas redondeadas y una sombra muy suave. En laptop y tableta horizontal se ven **4 de frente y 1 a cada lado**, más lejos, más chica y difuminada; en tableta vertical y teléfono, 2 de frente y 1 a cada lado (en teléfono las de los lados asoman por la orilla). Las de muestra son un degradado claro con una luz que se mueve despacio. Gira sola cada 3.6 s (se detiene al pasar el mouse, al enfocarlo con el teclado, al arrastrar o si el visitante pidió menos movimiento) y también con el dedo o el mouse (arrastrar), con las flechas de abajo, con ← → del teclado o tocando una pantalla de los lados.
+  3. **Currículum**: cuatro títulos con el diseño publicado (letra Inter gruesa y grande en gris; el elegido, en negro, corrido a la derecha y con su numerito): **01 Misión y Visión · 02 Trabajos · 03 Formación · 04 Clientes** (en teléfono son pastillas que se deslizan de lado, sin números). El contenido de cada uno va sin cajas, sobre el blanco. Una sección sin datos se oculta sola, y si no hay ninguna desaparece también el bloque y el enlace «Currículum ↓».
+     - **Misión y Visión** (`about`): dos párrafos breves. El primero, quién soy y qué me apasiona, en letra serif grande; el segundo, la misión y la visión, más chico (las palabras «Misión:» y «Visión:» salen en negritas).
+     - **Trabajos** (`works`): un carrusel de fotos verticales 3:4 que flotan sobre el blanco: la de en medio grande y las de los lados más atrás y difuminadas. Abajo, el título del trabajo y una línea con el tipo, el año y el resultado (ej. «Carillas de porcelana · 2026 · 8 piezas en 2 citas»). Cambia solo cada 4.8 s (con las mismas pausas que las historias), con las flechas de los lados, con ← → del teclado, deslizando o tocando una foto de los lados.
+     - **Formación** (`studies`): una línea de tiempo. El año va muy grande en gris (como los títulos), debajo el estudio y la escuela, y al pie una línea con un punto por estudio, separados según los años. Se elige tocando un año, deslizando o con ← →; no da la vuelta.
+     - **Clientes** (`reviews`): frases de pacientes en letra serif grande, una a la vez, que cambian solas cada 7.5 s (con las mismas pausas). Lo que va entre *asteriscos* sale resaltado y en cursiva. Se cambian con los guiones de abajo, deslizando o con ← →.
 
   `#/<perfil>/cv` abre directo en el currículum; las direcciones anteriores `#/<perfil>/inicio` también siguen funcionando.
 
 ### Historias (`stories` en el perfil)
-Cada historia es `{ title, icon, tone }` y se ve como **pantalla de muestra** (degradado suave con su título); con `src` se vuelve la foto o el video de verdad:
+Cada historia es `{ title, tone }` y se ve como **pantalla de muestra** (degradado claro, sin texto; `title` solo sirve para lectores de pantalla); con `src` se vuelve la foto o el video de verdad:
 ```js
 stories: [
-  { title: "Limpieza", icon: "sparkle", tone: 0 },                        // muestra
+  { title: "Limpieza", tone: 0 },                                         // muestra (tone: 0 a 7, el color)
   { src: "assets/historias/01.jpg", title: "Mi consultorio" },            // foto (.jpg .png .webp)
   { src: "assets/historias/02.mp4", poster: "assets/historias/02.jpg" },  // video (.mp4 .webm .mov), sin sonido y en bucle
 ]
@@ -58,6 +63,21 @@ stories: [
 - **Nueva Cita**: servicio → día y hora → tu usuario (crearlo o confirmar que eres tú) → confirmar. Los días van en un **carrusel centrado**: el día elegido siempre queda en medio, con los vecinos a los lados más chicos y más claros (flechas, arrastrar, flechas del teclado o tocar el día de al lado; en teléfono sin flechas). Las horas van todas juntas, en orden, centradas y en filas parejas (siete caben en una; en teléfono, cuatro y tres). Al pie del primer paso hay un aviso discreto «Urgencia dental: contáctanos» (lleva a WhatsApp si está puesto; si no, a llamar; y sin datos, a la pestaña Contacto). Se agrega al calendario (Google o .ics), se puede reprogramar o cancelar, y con la agenda compartida muestra si el consultorio ya la confirmó.
 - **Panel** (`#/<perfil>/panel`, con cuenta): citas próximas, confirmar, cancelar, bloquear horarios e historial.
 - **Contacto** (`#/<perfil>/contacto`), con el título «¡Contáctanos!» (29 % más chico que antes): tarjeta que gira con QR, teléfono/correo/web/dirección (tocar = acción, ícono = copiar), redes y datos de la empresa. "Guardar en mis contactos" descarga un .vcf.
+
+### Currículum en el perfil (`js/profiles.js`)
+```js
+about: ["Primer párrafo: quién soy y qué me apasiona.", "Misión: … Visión: …"],   // Misión y Visión (2 párrafos)
+works: [{ img: "assets/trabajos/01-sonrisa.jpg", title: "Diseño de sonrisa completo",
+          type: "Carillas de porcelana", year: "2026", result: "8 piezas en 2 citas" }, …],  // Trabajos
+studies: [{ year: "2014", title: "Especialidad en Rehabilitación Oral", school: "Universidad de Guadalajara" }, …], // Formación
+reviews: [{ q: "Llegué con miedo y salí con una sonrisa nueva. *El trato del doctor* hace la diferencia.",
+            name: "Mariana R.", tag: "Diseño de sonrisa" }, …]                                   // Clientes
+```
+- **Las fotos, frases y textos de hoy son de MUESTRA**: cámbialos por los reales antes de compartir el enlace con pacientes (las frases de pacientes reales, con su permiso).
+- Fotos de Trabajos: verticales 3:4 (unos 720 × 960 px), sin texto ni marcas de agua, en `assets/trabajos/`. Con menos de 5 trabajos se repiten para que el giro dé la vuelta completa. Un trabajo sin `img` no entra al carrusel; si ninguno trae foto se muestra la lista de siempre.
+- `studies` puede llevar `kind` (por ejemplo `"Posgrado"`): sale como etiqueta chica arriba del año. Se ordenan solos por año.
+- Sin `about` el primer título se llama «Qué hago» y muestra `does` y `skills`; sin `reviews` el último se llama «Empresas» y muestra la lista `clients` (así se ven los perfiles de ejemplo).
+- Las fotos de muestra de hoy salen de la plantilla dental del propio proyecto (carpeta `plantilla-dentista`) y se recortaron a 3:4; **confirma su licencia** antes de publicar el sitio con ellas.
 
 ## Servicios y horario
 Todo vive en el perfil (`js/profiles.js`):
