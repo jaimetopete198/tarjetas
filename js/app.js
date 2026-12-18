@@ -613,7 +613,7 @@
     var m = mine(), view = (m && !B.editing) ? "mine" : "flow", left, body;
     if (view === "mine") {
       var dead = m.estado === "cancelada";
-      left = '<div class="rv" style="--d:0"><h2 class="h2">' + (dead ? "Cita<br><em>cancelada.</em>" : "Tu<br><em>cita.</em>") + '</h2>' + (dead ? "" : '<p class="note">Código <b>' + esc(m.code) + "</b>. La puedes mover o cancelar cuando quieras.</p>") + "</div>";
+      left = '<div class="rv" style="--d:0"><h2 class="h2">' + (dead ? "Cita<br><em>cancelada.</em>" : "Tu<br><em>cita.</em>") + '</h2>' + (dead ? "" : '<p class="note">Código <b>' + esc(m.code) + "</b>. Para moverla o cancelarla, escríbenos por WhatsApp.</p>") + "</div>";
       body = mineHTML(m);
     } else {
       var st = STEPS.map(function (s, i) {
@@ -657,8 +657,8 @@
     } else if (s === 3) {
       var ac = acct(), f = B.form || {};
       if (ac) {
-        html = head("¿Eres tú?") + '<div class="acard"><span class="av">' + esc((ac.nombre[0] || "") + (ac.apellido[0] || "")).toUpperCase() + '</span><div><span class="mono">Tu usuario</span><b>' + esc(ac.usuario) + "</b><small>" + esc(ac.nombre + " " + ac.apellido) + " · " + esc(fmtCel(ac.celular)) + '</small></div><button class="link" type="button" data-act="notme">No soy yo</button></div>' +
-          '<form id="cform" novalidate><label class="fld"><span class="mono">Algo que deba saber (opcional)</span><textarea name="note" rows="2" placeholder="Motivo, dudas, preferencias…">' + esc(f.note || "") + "</textarea></label>" +
+        html = head("¿Eres tú?") + '<div class="acard"><span class="av">' + esc((ac.nombre[0] || "") + (ac.apellido[0] || "")).toUpperCase() + '</span><div><span class="mono">Tus datos</span><b>' + esc(ac.nombre + " " + ac.apellido) + "</b><small>" + esc(fmtCel(ac.celular)) + (ac.correo ? " · " + esc(ac.correo) : "") + '</small></div><button class="link" type="button" data-act="notme">No soy yo</button></div>' +
+          '<form id="cform" novalidate>' +
           '<div class="err" id="err" role="alert"></div><div class="bf">' + back() + '<button class="btn main" type="submit">Continuar ' + ic("arrow") + "</button></div></form>";
       } else html = B.login ? loginFormHTML("book", B.loginData) : accFormHTML("book", B.draft || oldForm());
     } else {
@@ -667,14 +667,14 @@
         '<div><dt class="mono">Servicio</dt><dd>' + esc(v.name) + ' <span class="dim">· ' + v.duration + " min · " + esc(v.price || "") + "</span></dd>" + (lock ? "" : '<button class="ch link" type="button" data-act="step" data-v="1">Cambiar</button>') + "</div>" +
         '<div><dt class="mono">Cuándo</dt><dd>' + T.longDay(B.when, tz()) + " · " + T.hhmm(B.when, tz()) + '</dd><button class="ch link" type="button" data-act="step" data-v="2">Cambiar</button></div>' +
         '<div><dt class="mono">Nombre</dt><dd>' + esc(f2.name) + "</dd>" + (lock ? "" : '<button class="ch link" type="button" data-act="step" data-v="3">Cambiar</button>') + "</div>" +
-        '<div><dt class="mono">Usuario</dt><dd>' + esc(f2.usuario || "") + '</dd></div><div><dt class="mono">Contacto</dt><dd>' + esc(f2.phone) + (f2.email ? "<br>" + esc(f2.email) : "") + "</dd></div>" +
+        '<div><dt class="mono">Contacto</dt><dd>' + esc(f2.phone) + (f2.email ? "<br>" + esc(f2.email) : "") + "</dd></div>" +
         (f2.note ? '<div><dt class="mono">Nota</dt><dd>' + esc(f2.note) + "</dd></div>" : "") + "</dl>" +
-        '<div class="err" id="err" role="alert">' + esc(B.err || "") + '</div><div class="bf">' + back() + '<button class="btn main" type="button" data-act="confirm">' + ic("check") + (B.editing ? " Guardar cambio" : " Solicitar cita") + "</button></div>";
+        '<div class="err" id="err" role="alert">' + esc(B.err || "") + '</div><div class="bf">' + back() + '<button class="btn main" type="button" data-act="confirm">' + ic("check") + (B.editing ? " Guardar cambio" : " Confirmar cita") + "</button></div>";
     }
     return html;
   }
   function msgText(b) {
-    return "Hola " + firstName() + ", soy " + b.name + (b.usuario ? " (usuario " + b.usuario + ")" : "") + ". " + (b.cloud ? "Acabo de agendar" : "Quiero confirmar") + " mi cita (" + b.code + "):\n• " + b.service + "\n• " + T.longDay(b.start, tz()) + ", " + T.hhmm(b.start, tz()) + "\n• Tel: " + b.phone + (b.note ? "\n• " + b.note : "") + "\nGracias.";
+    return "Hola " + firstName() + ", soy " + b.name + ". " + (b.cloud ? "Acabo de agendar" : "Quiero confirmar") + " mi cita (" + b.code + "):\n• " + b.service + "\n• " + T.longDay(b.start, tz()) + ", " + T.hhmm(b.start, tz()) + "\n• Tel: " + b.phone + (b.note ? "\n• " + b.note : "") + "\nGracias.";
   }
   function gcal(b) { var e = b.start + b.duration * 60000; return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(b.service + " · " + (p.company || p.name)) + "&dates=" + T.stamp(b.start) + "/" + T.stamp(e) + "&details=" + encodeURIComponent("Código " + b.code + ". " + (p.phone || "")) + "&location=" + encodeURIComponent(p.address || ""); }
   function ics(b) {
@@ -692,12 +692,15 @@
     var send = (wa ? '<a class="btn' + (m.cloud ? "" : " main") + '" href="' + wa + '" target="_blank" rel="noopener">' + ic("whatsapp") + " " + verb + " por WhatsApp</a>" : "") +
       (p.email ? '<a class="btn' + (wa || m.cloud ? "" : " main") + '" href="mailto:' + esc(p.email) + "?subject=" + encodeURIComponent((m.cloud ? "Cita " : "Solicitud de cita ") + m.code) + "&body=" + encodeURIComponent(msgText(m)) + '">' + ic("mail") + " " + verb + " por correo</a>" : "") +
       (!wa && p.phone && !m.cloud ? '<a class="btn" href="' + telHref(p.phone) + '">' + ic("phone") + " Llamar</a>" : "");
-    var ask = B.confirmCancel ? '<div class="mini"><span>¿Cancelar tu cita?</span><button class="link danger" type="button" data-act="cancel-yes">Sí, cancelar</button><button class="link" type="button" data-act="cancel-no">Mantenerla</button></div>' : '<div class="mini"><button class="link" type="button" data-act="resched">Reprogramar</button><button class="link danger" type="button" data-act="cancel">Cancelar cita</button></div>';
-    var lab = past ? "Cita pasada" : (m.cloud ? (m.estado === "confirmada" ? "Confirmada" : (B.just ? "Cita registrada · por confirmar" : "Por confirmar")) : (B.just ? "Solicitud lista" : "Cita guardada"));
-    var info = B.just ? (m.cloud ? "Ya quedó en la agenda de " + esc(p.company || p.name) + ". Te confirmarán por WhatsApp o correo; si quieres, avísale tú también." : "Envíala para que quede confirmada. Se guarda también en este dispositivo.") : (m.cloud && m.estado !== "confirmada" && !past ? "Está en la agenda. Falta que el consultorio la confirme." : "");
+    /* mover o cancelar se resuelve por WhatsApp con el consultorio: el mensaje sale con la cita ya escrita */
+    var chg = waLink("Hola " + firstName() + ", soy " + m.name + ". Necesito cambiar o cancelar mi cita (" + m.code + ") del " + T.longDay(m.start, tz()) + " a las " + T.hhmm(m.start, tz()) + ".");
+    var ask = past ? "" : '<div class="send">' + (chg ? '<a class="btn" href="' + chg + '" target="_blank" rel="noopener">' + ic("whatsapp") + " Cambiar o cancelar por WhatsApp</a>" : (p.phone ? '<a class="btn" href="' + telHref(p.phone) + '">' + ic("phone") + " Cambiar o cancelar: llamar</a>" : "")) + "</div>";
+    ask += '<div class="mini"><button class="link" type="button" data-act="new">Agendar otra cita</button></div>';
+    var lab = past ? "Cita pasada" : (m.cloud ? "Confirmada" : (B.just ? "Solicitud lista" : "Cita guardada"));
+    var info = B.just ? (m.cloud ? "Tu cita quedó confirmada en la agenda de " + esc(p.company || p.name) + ". Si necesitas moverla o cancelarla, escríbenos por WhatsApp." : "Envíala para que quede confirmada. Se guarda también en este dispositivo.") : "";
     return '<div class="ok"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>' +
       '<div class="bh"><span class="mono st-' + (m.cloud ? m.estado : "local") + '">' + lab + "</span><h3>" + T.longDay(m.start, tz()) + " · " + T.hhmm(m.start, tz()) + '</h3></div><div class="code">' + esc(m.code) + "</div>" +
-      '<dl class="sum"><div><dt class="mono">Servicio</dt><dd>' + esc(m.service) + ' <span class="dim">· ' + m.duration + ' min</span></dd></div><div><dt class="mono">A nombre de</dt><dd>' + esc(m.name) + "</dd></div>" + (m.usuario ? '<div><dt class="mono">Usuario</dt><dd>' + esc(m.usuario) + "</dd></div>" : "") + "</dl>" +
+      '<dl class="sum"><div><dt class="mono">Servicio</dt><dd>' + esc(m.service) + ' <span class="dim">· ' + m.duration + ' min</span></dd></div><div><dt class="mono">A nombre de</dt><dd>' + esc(m.name) + "</dd></div>" + "</dl>" +
       (info ? '<p class="dim" style="margin-top:16px;font-size:14px">' + info + "</p>" : "") +
       '<div class="send">' + send + '</div><div class="send"><a class="btn sm" href="' + gcal(m) + '" target="_blank" rel="noopener">' + ic("calendar") + ' Google Calendar</a><button class="btn sm" type="button" data-act="ics">' + ic("download") + " Apple / Outlook (.ics)</button></div>" + ask;
   }
@@ -714,15 +717,14 @@
   /* ---------- formularios de la cuenta (paso 3 de la cita y página "Mi usuario") ---------- */
   function accFormHTML(ctx, f) {
     var book = ctx === "book";
-    return '<form id="aform" data-ctx="' + ctx + '" novalidate autocomplete="on">' + (book ? head("Crea tu usuario") : "") +
+    return '<form id="aform" data-ctx="' + ctx + '" novalidate autocomplete="on">' + (book ? head("Tus datos") : "") +
       '<div class="two k2"><label class="fld"><span class="mono">Nombre</span><input name="nombre" autocomplete="given-name" value="' + esc(f.nombre || "") + '" placeholder="Ana"></label>' +
       '<label class="fld"><span class="mono">Apellido</span><input name="apellido" autocomplete="family-name" value="' + esc(f.apellido || "") + '" placeholder="Pérez"></label></div>' +
       '<div class="two"><label class="fld"><span class="mono">Celular</span><input name="celular" type="tel" autocomplete="tel" inputmode="tel" value="' + esc(f.celular || "") + '" placeholder="33 0000 0000"></label>' +
       '<label class="fld"><span class="mono">Correo</span><input name="correo" type="email" autocomplete="email" value="' + esc(f.correo || "") + '" placeholder="tu@correo.com"></label></div>' +
-      (book ? '<label class="fld"><span class="mono">Algo que deba saber (opcional)</span><textarea name="note" rows="2" placeholder="Motivo, dudas, preferencias…">' + esc(f.note || "") + "</textarea></label>" : "") +
-      '<p class="hint" id="uPrev">' + prevHTML(f) + "</p>" + consentHTML(f) + '<div class="err" id="aerr" role="alert"></div>' +
-      '<div class="bf">' + (book ? back() : "") + '<button class="btn main" type="submit">' + (book ? "Crear usuario " : "Crear mi usuario ") + ic("arrow") + "</button></div>" +
-      (CLOUD && book ? '<div class="sw"><button class="link" type="button" data-act="haveuser">Ya tengo usuario</button></div>' : "") + "</form>";
+      (book ? "" : '<p class="hint" id="uPrev">' + prevHTML(f) + "</p>") + consentHTML(f) + '<div class="err" id="aerr" role="alert"></div>' +
+      '<div class="bf">' + (book ? back() : "") + '<button class="btn main" type="submit">' + (book ? "Continuar " : "Crear mi usuario ") + ic("arrow") + "</button></div>" +
+      "</form>";
   }
   /* aviso de privacidad (obligatorio) y avisos de la cita (opcionales, solo los canales que el consultorio ya tiene listos) */
   function privHref() { return "privacidad.html?p=" + encodeURIComponent(p.slug); }
@@ -768,7 +770,7 @@
     e.preventDefault();
     var f = e.target, ctx = f.dataset.ctx;
     if (f.id === "pform") return onPrefs(f);
-    if (f.id === "cform") { B.form = acctForm(acct(), f.note.value.trim()); B.err = ""; B.step = 4; return bookSwap(); }
+    if (f.id === "cform") { B.form = acctForm(acct(), ""); B.err = ""; B.step = 4; return bookSwap(); }
     var err = $("#aerr"), btn = $("button[type=submit]", f), run, sugg = "";
     if (f.id === "aform") {
       var v = { nombre: f.nombre.value.trim(), apellido: f.apellido.value.trim(), celular: f.celular.value.trim(), correo: f.correo.value.trim(), priv: f.priv.checked, avc: !!(f.avc && f.avc.checked), avw: !!(f.avw && f.avw.checked) }, bad = checkAcct(v);
@@ -783,7 +785,8 @@
     run.then(function (a) {
       var note = f.note ? f.note.value.trim() : "", wasNew = a.nuevo, isReg = f.id === "aform";
       applyAcct(a); a = acct();
-      toast(!isReg ? "Listo, entraste como " + a.usuario : (wasNew === false ? "Qué bueno verte de nuevo. Tu usuario: " + a.usuario : (a.usuario !== sugg ? sugg + " ya existía. Tu usuario es " + a.usuario : "Tu usuario: " + a.usuario)));
+      if (ctx === "book") toast("Listo, ya tenemos tus datos");
+      else toast(!isReg ? "Listo, entraste como " + a.usuario :(wasNew === false ? "Qué bueno verte de nuevo. Tu usuario: " + a.usuario : (a.usuario !== sugg ? sugg + " ya existía. Tu usuario es " + a.usuario : "Tu usuario: " + a.usuario)));
       if (ctx === "book") { B.form = acctForm(a, note); B.err = ""; B.login = false; B.draft = null; B.step = 4; bookSwap(); } else renderCuenta();
     }, function (er) { btn.disabled = false; err.textContent = (er && er.message) || "No pudimos continuar. Inténtalo de nuevo."; });
   }
@@ -848,7 +851,7 @@
       if (o.cloud) N.rpc("agenda_cancelar", { p_codigo: o.code, p_token: o.token }).then(function (r) { if (r && (r.ok || r.error === "no_encontrada")) done(); else toast("No pudimos cancelar. Inténtalo de nuevo."); }, function () { toast("Sin conexión. Inténtalo de nuevo."); });
       else done();
     }
-    else if (a === "new") { if (mine() && mine().estado === "cancelada") saveMine(null); B = { step: 1 }; bookSwap(); }
+    else if (a === "new") { saveMine(null); B = { step: 1 }; bookSwap(); }
     else if (a === "ics") { download("cita-" + mine().code + ".ics", ics(mine()), "text/calendar;charset=utf-8"); toast("Evento descargado"); }
   }
   function renderBookCancelled(o) {

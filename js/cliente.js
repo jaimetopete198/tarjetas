@@ -11,11 +11,11 @@
     { id: "paulina", cls: "sage", name: "Dra. Paulina Arce", tag: "Fisioterapia", sub: "Rehabilitación física", city: "Guadalajara, Jal.", ini: "PA" },
     { id: "martin", cls: "black", name: "Dr. Martin Alexei", tag: "Dentista", sub: "Estética y rehabilitación oral", city: "Guadalajara, Jal.", photo: "assets/doctor.jpg", logo: "assets/logo.svg", url: "./#/martinalexei" }
   ];
-  /* [días desde hoy, hora, con quién, servicio, estado] */
+  /* [días desde hoy, hora, con quién, servicio]. Toda cita nace confirmada; para moverla o cancelarla se escribe por WhatsApp al consultorio. */
   var CITAS = [
-    [1, "10:00", "martin", "Limpieza y valoración", "Por confirmar"],
-    [6, "17:00", "camila", "Valoración de piel", "Confirmada"],
-    [13, "09:00", "andres", "Seguimiento", "Confirmada"]
+    [1, "10:00", "martin", "Limpieza y valoración"],
+    [6, "17:00", "camila", "Valoración de piel"],
+    [13, "09:00", "andres", "Primera consulta"]
   ];
   function card(id) { return CARDS.filter(function (c) { return c.id === id; })[0]; }
 
@@ -40,14 +40,14 @@
   function citas() {
     var a = CITAS[0], c = card(a[2]), d = day(a[0]);
     $("#date").textContent = cap(fmt(day(0), { weekday: "long", day: "numeric", month: "long" }));
-    $("#sum").innerHTML = "Tienes <b>" + CITAS.length + " citas pendientes</b>.";
-    $("#next").innerHTML = '<article class="next"><span class="k">Tu próxima cita</span><div class="when"><b>' + a[1] + "</b><span>" + (a[0] === 1 ? "mañana" : "en " + a[0] + " días") + "</span></div><h2>" + c.name + "</h2><p>" + a[3] + "</p><p class=\"note\">" + cap(fmt(d, { weekday: "long", day: "numeric", month: "long" })) + " · " + c.city + '</p><div class="acts"><button type="button" class="go" data-demo="Confirmar">Confirmar</button>' + ico("map", "Cómo llegar") + ico("tel", "Llamar") + "</div></article>";
+    $("#sum").innerHTML = "Tienes <b>" + CITAS.length + " citas agendadas</b>.";
+    $("#next").innerHTML = '<article class="next"><span class="k">Tu próxima cita</span><div class="when"><b>' + a[1] + "</b><span>" + (a[0] === 1 ? "mañana" : "en " + a[0] + " días") + "</span></div><h2>" + c.name + "</h2><p>" + a[3] + "</p><p class=\"note\">" + cap(fmt(d, { weekday: "long", day: "numeric", month: "long" })) + " · " + c.city + '</p><div class="acts"><button type="button" class="go" data-demo="Abre WhatsApp con tu cita">Cambiar o cancelar</button>' + ico("map", "Cómo llegar") + ico("tel", "Llamar") + "</div></article>";
   }
   function list() {
     $("#list").innerHTML = '<span class="k">Después</span>' + CITAS.slice(1).map(function (a, i) {
       var c = card(a[2]), d = day(a[0]);
       return '<button type="button" class="ap" data-ap="' + i + '" aria-expanded="' + (open === i) + '"><span class="d"><small>' + fmt(d, { month: "short" }).replace(".", "") + "</small><b>" + d.getUTCDate() + '</b></span><span class="who"><b>' + c.name + "</b><small>" + a[3] + " · " + a[1] + '</small></span><span class="tag">' + (open === i ? "−" : "+") + "</span></button>" +
-        (open === i ? '<div class="ap-more"><button type="button" data-demo="Cómo llegar">Cómo llegar</button><button type="button" data-demo="Cambiar hora">Cambiar hora</button><button type="button" data-demo="Cancelar cita">Cancelar</button></div>' : "");
+        (open === i ? '<div class="ap-more"><button type="button" data-demo="Cómo llegar">Cómo llegar</button><button type="button" data-demo="Abre WhatsApp con tu cita">Cambiar o cancelar</button></div>' : "");
     }).join("");
   }
   function wallet() {

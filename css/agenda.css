@@ -42,6 +42,8 @@ h1 span{display:block;color:#7b7369}
 .next p.note{margin-top:10px;color:rgba(255,255,255,.88)}
 .next .acts{display:flex;align-items:center;gap:6px;margin-top:20px}
 .next .go{margin-right:auto;background:#fff;color:var(--text);border-radius:999px;padding:11px 22px;font-weight:600;letter-spacing:-.01em}
+.next .alt{padding:10px 8px;font-size:13.5px;font-weight:500;color:rgba(255,255,255,.72);text-decoration:underline;text-underline-offset:4px}
+.next .alt:hover{color:#fff}
 .next .ico{width:42px;height:42px;display:grid;place-items:center}
 .ico svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 
@@ -86,10 +88,12 @@ body{padding-bottom:var(--peek)}
 .who b{display:block;font-size:17px;font-weight:600;letter-spacing:-.025em}
 .who small{display:block;color:var(--dim);font-size:13.5px}
 .tag{font-size:12.5px;color:var(--dim);white-space:nowrap}
-.row.urg .rail i{background:var(--gold)} .row.urg .tag{color:var(--gold);font-weight:600}
+.row.new .rail i{background:var(--gold)} .row.new .tag{color:var(--gold);font-weight:600}
 .row.done{opacity:.42} .row.done .rail i{background:var(--dim2)}
 .row.now{background:var(--soft);border-radius:18px;padding:0 14px;margin:0 -14px;width:calc(100% + 28px)}
 .row.now .rail i{box-shadow:0 0 0 5px rgba(168,141,88,.25)} .row.now .rail::before{display:none}
+.row.wait{background:var(--soft);border-radius:18px;padding:0 14px;margin:0 -14px;width:calc(100% + 28px)}
+.row.wait .rail i{background:var(--gold)} .row.wait .rail::before{display:none} .row.wait .tag{color:var(--gold);font-weight:600}
 .row.free time,.row.free .who b{color:var(--dim2);font-weight:500}
 .row.free .rail i{background:#fff;border:1.5px solid var(--dim2)}
 .more{grid-column:3/-1;display:flex;flex-wrap:wrap;gap:8px;padding:0 0 14px}
@@ -100,6 +104,21 @@ body{padding-bottom:var(--peek)}
 .break::before,.break::after{content:"";height:1px;flex:1;background:var(--line)}
 .rest{padding:44px 0;color:var(--dim);font-size:16px}
 
+/* cambiar hora: huecos libres por día y el aviso listo para mandar */
+.lk{font-weight:600;color:var(--text);text-decoration:underline;text-underline-offset:4px}
+.mvnow{margin:6px 0 4px;color:var(--dim);font-size:14.5px;line-height:1.5}
+.mvnow b{color:var(--text);font-weight:600}
+.mvd{padding:16px 0;border-bottom:1px solid var(--line)}
+.mvd>b{display:block;margin-bottom:12px;font-size:16px;font-weight:600;letter-spacing:-.025em}
+.mvd small{margin-left:6px;color:var(--dim);font-size:13px;font-weight:400}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:9px 20px;font-size:14.5px;font-weight:500;font-variant-numeric:tabular-nums;transition:border-color .2s,background .2s,color .2s}
+.pill:hover{border-color:var(--text);background:var(--text);color:#fff}
+.mvnow.ask{margin-top:26px}
+.msg{margin:10px 0 20px;padding:16px 20px;border-radius:18px;background:var(--soft);font-size:14.5px;line-height:1.6;white-space:pre-line}
+.mvacts{display:flex;align-items:center;gap:22px}
+.go2{background:var(--text);color:#fff;border-radius:999px;padding:12px 24px;font-weight:600;letter-spacing:-.01em}
+
 /* semana: un renglón por día, cada rayita es una hora */
 .wk{display:grid;grid-template-columns:76px minmax(0,1fr) 62px;align-items:center;gap:18px;width:100%;text-align:left;padding:18px 0;border-bottom:1px solid var(--line);animation:in .5s var(--ease) backwards;animation-delay:calc(var(--i) * 55ms)}
 .wk:last-child{border-bottom:0}
@@ -107,7 +126,7 @@ body{padding-bottom:var(--peek)}
 .wk .d small{font-family:var(--serif);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);font-weight:600}
 .bars{display:flex;gap:5px}
 .bars i{flex:1;height:30px;border-radius:7px;background:var(--soft);transition:transform .3s var(--ease)}
-.bars i.on{background:var(--text)} .bars i.urg{background:var(--gold)} .bars i.done{background:var(--dim2)}
+.bars i.on{background:var(--text)} .bars i.new{background:var(--gold)} .bars i.done{background:var(--dim2)}
 .wk:hover .bars i{transform:scaleY(1.12)}
 .wk .n{text-align:right;font-size:13px;color:var(--dim)}
 .wk .n b{display:block;color:var(--text);font-size:19px;letter-spacing:-.03em}
