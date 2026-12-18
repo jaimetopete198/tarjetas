@@ -134,7 +134,7 @@
       var l = appts(d), n = busy(d).length;
       total += n;
       return '<button type="button" class="wk" style="--i:' + i + '" data-off="' + d.off + '" aria-label="' + dayName(d) + ": " + n + ' citas"><span class="d"><small>' + DIAS[d.wd] + "</small><b>" + d.n + '</b></span><span class="bars">' +
-        l.map(function (a) { return '<i class="' + (a.free ? "" : a.st === "urg" ? "urg" : "on") + '" title="' + hh(a.h) + (a.free ? " libre" : " " + a.name) + '"></i>'; }).join("") +
+        l.map(function (a) { return '<i class="' + (a.free ? "" : state(a) === "done" ? "done" : a.st === "urg" ? "urg" : "on") + '" title="' + hh(a.h) + (a.free ? " libre" : " " + a.name) + '"></i>'; }).join("") +
         '</span><span class="n"><b>' + n + "</b>" + (n === 1 ? "cita" : "citas") + "</span></button>";
     }).join("");
     return '<div class="vh"><span><b>Próximos seis días</b></span><span>' + total + " citas asignadas</span></div>" + rows;
